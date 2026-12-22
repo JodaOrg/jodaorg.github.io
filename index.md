@@ -18,17 +18,9 @@ These are the projects:
 
 Each project aims to be focussed on a specific area and to have minimal dependencies.
 
-Commercial support is available via the
-[Tidelift subscription](https://tidelift.com/subscription/pkg/maven-joda-time-joda-time?utm_source=maven-joda-time-joda-time&utm_medium=referral&utm_campaign=home). To report a security vulnerability, please use the [Tidelift security contact](https://tidelift.com/security). Tidelift will coordinate the fix and disclosure.
-
-#### For Enterprise
-
-Enterprise versions of each project are available via the [Tidelift Subscription](https://tidelift.com/subscription/pkg/maven-joda-time-joda-time?utm_source=maven-joda-time-joda-time&utm_medium=referral&utm_campaign=enterprise).
-
 #### For Security
 
-To report a security vulnerability, please use the [Tidelift security contact](https://tidelift.com/security).
-Tidelift will coordinate the fix and disclosure.
+To report a security vulnerability, please email "security" at the domain name of this page.
 
 #### Pronunciation
  The 'J' in 'Joda' is pronounced the same as the 'J' in [Java](https://www.dictionary.com/browse/java).
@@ -45,15 +37,11 @@ They are curated and managed by Stephen Colebourne, aka jodastephen.
 - [Stack Overflow](https://stackoverflow.com/users/38896/jodastephen)
 - [OpenHub](https://www.openhub.net/accounts/scolebourne)
 - [LinkedIn](https://www.linkedin.com/in/stephencolebourne)
-- Email - scolebourne at the domain name of this page
+- Email - "scolebourne" at the domain name of this page
 
+<script async src="https://www.googletagmanager.com/gtm.js?id=G-W90LPYPGBF"></script>
 <script>
-  (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
-  (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
-  m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
-  })(window,document,'script','//www.google-analytics.com/analytics.js','ga');
-
-  ga('create', 'UA-1425975-4', 'auto');
-  ga('send', 'pageview');
-
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
 </script>
