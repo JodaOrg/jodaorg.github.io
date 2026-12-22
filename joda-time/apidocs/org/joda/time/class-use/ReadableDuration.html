@@ -136,15 +136,15 @@ Implementation package providing abstract and base time classes.</div>
 </tr>
 <tr class="rowColor">
 <td class="colFirst"><code>void</code></td>
-<td class="colLast"><span class="typeNameLabel">MutablePeriod.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/MutablePeriod.html#add-org.joda.time.ReadableDuration-">add</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;duration)</code>
-<div class="block">Adds a duration to this one by dividing the duration into
- fields and calling <a href="../../../../org/joda/time/MutablePeriod.html#add-org.joda.time.ReadablePeriod-"><code>MutablePeriod.add(ReadablePeriod)</code></a>.</div>
+<td class="colLast"><span class="typeNameLabel">ReadWritableInstant.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/ReadWritableInstant.html#add-org.joda.time.ReadableDuration-">add</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;duration)</code>
+<div class="block">Adds a duration to this instant.</div>
 </td>
 </tr>
 <tr class="altColor">
 <td class="colFirst"><code>void</code></td>
-<td class="colLast"><span class="typeNameLabel">ReadWritableInstant.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/ReadWritableInstant.html#add-org.joda.time.ReadableDuration-">add</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;duration)</code>
-<div class="block">Adds a duration to this instant.</div>
+<td class="colLast"><span class="typeNameLabel">MutablePeriod.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/MutablePeriod.html#add-org.joda.time.ReadableDuration-">add</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;duration)</code>
+<div class="block">Adds a duration to this one by dividing the duration into
+ fields and calling <a href="../../../../org/joda/time/MutablePeriod.html#add-org.joda.time.ReadablePeriod-"><code>MutablePeriod.add(ReadablePeriod)</code></a>.</div>
 </td>
 </tr>
 <tr class="rowColor">
@@ -192,15 +192,15 @@ Implementation package providing abstract and base time classes.</div>
 </td>
 </tr>
 <tr class="altColor">
-<td class="colFirst"><code><a href="../../../../org/joda/time/Duration.html" title="class in org.joda.time">Duration</a></code></td>
-<td class="colLast"><span class="typeNameLabel">Duration.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/Duration.html#minus-org.joda.time.ReadableDuration-">minus</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;amount)</code>
-<div class="block">Returns a new duration with this length minus that specified.</div>
-</td>
-</tr>
-<tr class="rowColor">
 <td class="colFirst"><code><a href="../../../../org/joda/time/DateTime.html" title="class in org.joda.time">DateTime</a></code></td>
 <td class="colLast"><span class="typeNameLabel">DateTime.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/DateTime.html#minus-org.joda.time.ReadableDuration-">minus</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;duration)</code>
 <div class="block">Returns a copy of this datetime with the specified duration taken away.</div>
+</td>
+</tr>
+<tr class="rowColor">
+<td class="colFirst"><code><a href="../../../../org/joda/time/Duration.html" title="class in org.joda.time">Duration</a></code></td>
+<td class="colLast"><span class="typeNameLabel">Duration.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/Duration.html#minus-org.joda.time.ReadableDuration-">minus</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;amount)</code>
+<div class="block">Returns a new duration with this length minus that specified.</div>
 </td>
 </tr>
 <tr class="altColor">
@@ -223,15 +223,15 @@ Implementation package providing abstract and base time classes.</div>
 </td>
 </tr>
 <tr class="rowColor">
-<td class="colFirst"><code><a href="../../../../org/joda/time/Duration.html" title="class in org.joda.time">Duration</a></code></td>
-<td class="colLast"><span class="typeNameLabel">Duration.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/Duration.html#plus-org.joda.time.ReadableDuration-">plus</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;amount)</code>
-<div class="block">Returns a new duration with this length plus that specified.</div>
-</td>
-</tr>
-<tr class="altColor">
 <td class="colFirst"><code><a href="../../../../org/joda/time/DateTime.html" title="class in org.joda.time">DateTime</a></code></td>
 <td class="colLast"><span class="typeNameLabel">DateTime.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/DateTime.html#plus-org.joda.time.ReadableDuration-">plus</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;duration)</code>
 <div class="block">Returns a copy of this datetime with the specified duration added.</div>
+</td>
+</tr>
+<tr class="altColor">
+<td class="colFirst"><code><a href="../../../../org/joda/time/Duration.html" title="class in org.joda.time">Duration</a></code></td>
+<td class="colLast"><span class="typeNameLabel">Duration.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/Duration.html#plus-org.joda.time.ReadableDuration-">plus</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;amount)</code>
+<div class="block">Returns a new duration with this length plus that specified.</div>
 </td>
 </tr>
 <tr class="rowColor">
@@ -249,25 +249,25 @@ Implementation package providing abstract and base time classes.</div>
 </tr>
 <tr class="rowColor">
 <td class="colFirst"><code>void</code></td>
-<td class="colLast"><span class="typeNameLabel">ReadWritableInterval.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/ReadWritableInterval.html#setDurationAfterStart-org.joda.time.ReadableDuration-">setDurationAfterStart</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;duration)</code>
+<td class="colLast"><span class="typeNameLabel">MutableInterval.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/MutableInterval.html#setDurationAfterStart-org.joda.time.ReadableDuration-">setDurationAfterStart</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;duration)</code>
 <div class="block">Sets the duration of this time interval, preserving the start instant.</div>
 </td>
 </tr>
 <tr class="altColor">
 <td class="colFirst"><code>void</code></td>
-<td class="colLast"><span class="typeNameLabel">MutableInterval.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/MutableInterval.html#setDurationAfterStart-org.joda.time.ReadableDuration-">setDurationAfterStart</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;duration)</code>
+<td class="colLast"><span class="typeNameLabel">ReadWritableInterval.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/ReadWritableInterval.html#setDurationAfterStart-org.joda.time.ReadableDuration-">setDurationAfterStart</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;duration)</code>
 <div class="block">Sets the duration of this time interval, preserving the start instant.</div>
 </td>
 </tr>
 <tr class="rowColor">
 <td class="colFirst"><code>void</code></td>
-<td class="colLast"><span class="typeNameLabel">ReadWritableInterval.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/ReadWritableInterval.html#setDurationBeforeEnd-org.joda.time.ReadableDuration-">setDurationBeforeEnd</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;duration)</code>
+<td class="colLast"><span class="typeNameLabel">MutableInterval.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/MutableInterval.html#setDurationBeforeEnd-org.joda.time.ReadableDuration-">setDurationBeforeEnd</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;duration)</code>
 <div class="block">Sets the duration of this time interval, preserving the end instant.</div>
 </td>
 </tr>
 <tr class="altColor">
 <td class="colFirst"><code>void</code></td>
-<td class="colLast"><span class="typeNameLabel">MutableInterval.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/MutableInterval.html#setDurationBeforeEnd-org.joda.time.ReadableDuration-">setDurationBeforeEnd</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;duration)</code>
+<td class="colLast"><span class="typeNameLabel">ReadWritableInterval.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/ReadWritableInterval.html#setDurationBeforeEnd-org.joda.time.ReadableDuration-">setDurationBeforeEnd</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;duration)</code>
 <div class="block">Sets the duration of this time interval, preserving the end instant.</div>
 </td>
 </tr>
@@ -294,17 +294,17 @@ Implementation package providing abstract and base time classes.</div>
 </td>
 </tr>
 <tr class="altColor">
-<td class="colFirst"><code><a href="../../../../org/joda/time/Duration.html" title="class in org.joda.time">Duration</a></code></td>
-<td class="colLast"><span class="typeNameLabel">Duration.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/Duration.html#withDurationAdded-org.joda.time.ReadableDuration-int-">withDurationAdded</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;durationToAdd,
-                 int&nbsp;scalar)</code>
-<div class="block">Returns a new duration with this length plus that specified multiplied by the scalar.</div>
-</td>
-</tr>
-<tr class="rowColor">
 <td class="colFirst"><code><a href="../../../../org/joda/time/DateTime.html" title="class in org.joda.time">DateTime</a></code></td>
 <td class="colLast"><span class="typeNameLabel">DateTime.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/DateTime.html#withDurationAdded-org.joda.time.ReadableDuration-int-">withDurationAdded</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;durationToAdd,
                  int&nbsp;scalar)</code>
 <div class="block">Returns a copy of this datetime with the specified duration added.</div>
+</td>
+</tr>
+<tr class="rowColor">
+<td class="colFirst"><code><a href="../../../../org/joda/time/Duration.html" title="class in org.joda.time">Duration</a></code></td>
+<td class="colLast"><span class="typeNameLabel">Duration.</span><code><span class="memberNameLink"><a href="../../../../org/joda/time/Duration.html#withDurationAdded-org.joda.time.ReadableDuration-int-">withDurationAdded</a></span>(<a href="../../../../org/joda/time/ReadableDuration.html" title="interface in org.joda.time">ReadableDuration</a>&nbsp;durationToAdd,
+                 int&nbsp;scalar)</code>
+<div class="block">Returns a new duration with this length plus that specified multiplied by the scalar.</div>
 </td>
 </tr>
 <tr class="altColor">
