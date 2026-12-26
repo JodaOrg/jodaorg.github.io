@@ -15,20 +15,21 @@
  */
 package org.joda.collect.grid;
 
-import java.io.Serializable;
-
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
+import java.io.Serial;
+import java.io.Serializable;
 
 /**
  * Immutable implementation of the {@code Grid} data structure storing one cell.
- * 
+ *
  * @param &lt;V&gt; the type of the value
  * @author Stephen Colebourne
  */
 final class SingletonGrid&lt;V&gt; extends ImmutableGrid&lt;V&gt; implements Serializable {
 
     /** Serialization version. */
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /**
@@ -47,69 +48,69 @@ final class SingletonGrid&lt;V&gt; extends ImmutableGrid&lt;V&gt; implements Ser
     /**
      * Restricted constructor.
      */
-<span class="fc" id="L50">    SingletonGrid(int rowCount, int columnCount, Cell&lt;V&gt; cell) {</span>
-<span class="fc" id="L51">        validateCounts(rowCount, columnCount);</span>
-<span class="fc" id="L52">        this.rowCount = rowCount;</span>
-<span class="fc" id="L53">        this.columnCount = columnCount;</span>
-<span class="fc" id="L54">        this.cell = ImmutableCell.copyOf(cell).validateCounts(rowCount, columnCount);</span>
-<span class="fc" id="L55">    }</span>
+<span class="fc" id="L51">    SingletonGrid(int rowCount, int columnCount, Cell&lt;V&gt; cell) {</span>
+<span class="fc" id="L52">        validateCounts(rowCount, columnCount);</span>
+<span class="fc" id="L53">        this.rowCount = rowCount;</span>
+<span class="fc" id="L54">        this.columnCount = columnCount;</span>
+<span class="fc" id="L55">        this.cell = ImmutableCell.copyOf(cell).validateCounts(rowCount, columnCount);</span>
+<span class="fc" id="L56">    }</span>
 
     /**
      * Restricted constructor.
      */
-<span class="fc" id="L60">    SingletonGrid(int rowCount, int columnCount, int row, int column, V value) {</span>
-<span class="fc" id="L61">        validateCounts(rowCount, columnCount);</span>
-<span class="fc" id="L62">        this.rowCount = rowCount;</span>
-<span class="fc" id="L63">        this.columnCount = columnCount;</span>
-<span class="fc" id="L64">        this.cell = ImmutableCell.of(row, column, value).validateCounts(rowCount, columnCount);</span>
-<span class="fc" id="L65">    }</span>
+<span class="fc" id="L61">    SingletonGrid(int rowCount, int columnCount, int row, int column, V value) {</span>
+<span class="fc" id="L62">        validateCounts(rowCount, columnCount);</span>
+<span class="fc" id="L63">        this.rowCount = rowCount;</span>
+<span class="fc" id="L64">        this.columnCount = columnCount;</span>
+<span class="fc" id="L65">        this.cell = ImmutableCell.of(row, column, value).validateCounts(rowCount, columnCount);</span>
+<span class="fc" id="L66">    }</span>
 
     //-----------------------------------------------------------------------
     @Override
     public int rowCount() {
-<span class="fc" id="L70">        return rowCount;</span>
+<span class="fc" id="L71">        return rowCount;</span>
     }
 
     @Override
     public int columnCount() {
-<span class="fc" id="L75">        return columnCount;</span>
+<span class="fc" id="L76">        return columnCount;</span>
     }
 
     //-----------------------------------------------------------------------
     @Override
     public int size() {
-<span class="fc" id="L81">        return 1;</span>
+<span class="fc" id="L82">        return 1;</span>
     }
 
     @Override
     public boolean contains(int row, int column) {
-<span class="fc" id="L86">        return cell.equalRowColumn(row, column);</span>
+<span class="fc" id="L87">        return cell.equalRowColumn(row, column);</span>
     }
 
     @Override
     public boolean containsValue(Object valueToFind) {
-<span class="fc" id="L91">        return cell.equalValue(valueToFind);</span>
+<span class="fc" id="L92">        return cell.equalValue(valueToFind);</span>
     }
 
     @Override
     public V get(int row, int column) {
-<span class="fc bfc" id="L96" title="All 2 branches covered.">        return cell.equalRowColumn(row, column) ? cell.getValue() : null;</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        return cell.equalRowColumn(row, column) ? cell.getValue() : null;</span>
     }
 
     @Override
     public Cell&lt;V&gt; cell(int row, int column) {
-<span class="fc bfc" id="L101" title="All 2 branches covered.">        return cell.equalRowColumn(row, column) ? cell : null;</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        return cell.equalRowColumn(row, column) ? cell : null;</span>
     }
 
     //-----------------------------------------------------------------------
     @Override
     public ImmutableSet&lt;Cell&lt;V&gt;&gt; cells() {
-<span class="fc" id="L107">        return ImmutableSet.&lt;Cell&lt;V&gt;&gt;of(cell);</span>
+<span class="fc" id="L108">        return ImmutableSet.of(cell);</span>
     }
 
     @Override
     public ImmutableList&lt;V&gt; values() {
-<span class="fc" id="L112">        return ImmutableList.of(cell.getValue());</span>
+<span class="fc" id="L113">        return ImmutableList.of(cell.getValue());</span>
     }
 
 }

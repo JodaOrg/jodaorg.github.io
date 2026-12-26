@@ -15,17 +15,19 @@
  */
 package org.joda.collect.grid;
 
+import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * Immutable implementations of the {@code Grid.Cell} data structure.
- * 
+ * Mutable implementation of the {@code Grid.Cell} data structure.
+ *
  * @param &lt;V&gt; the type of the value
  * @author Stephen Colebourne
  */
 final class MutableCell&lt;V&gt; extends AbstractCell&lt;V&gt; implements Serializable {
 
     /** Serialization version. */
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /**
@@ -44,38 +46,41 @@ final class MutableCell&lt;V&gt; extends AbstractCell&lt;V&gt; implements Serial
     /**
      * Creates an instance.
      */
-<span class="fc" id="L47">    MutableCell() {</span>
-<span class="fc" id="L48">    }</span>
+<span class="fc" id="L49">    MutableCell(int row, int column, V value) {</span>
+<span class="fc" id="L50">        this.row = row;</span>
+<span class="fc" id="L51">        this.column = column;</span>
+<span class="fc" id="L52">        this.value = value;</span>
+<span class="fc" id="L53">    }</span>
 
 
     //-----------------------------------------------------------------------
     @Override
     public int getRow() {
-<span class="fc" id="L54">        return row;</span>
+<span class="fc" id="L59">        return row;</span>
     }
 
     @Override
     public int getColumn() {
-<span class="fc" id="L59">        return column;</span>
+<span class="fc" id="L64">        return column;</span>
     }
 
     @Override
     public V getValue() {
-<span class="fc" id="L64">        return value;</span>
+<span class="fc" id="L69">        return value;</span>
     }
 
     /**
      * Sets the content of the cell.
-     * 
+     *
      * @param row  the row index
      * @param column  the column index
      * @param value  the value
      */
     void set(int row, int column, V value) {
-<span class="fc" id="L75">        this.row = row;</span>
-<span class="fc" id="L76">        this.column = column;</span>
-<span class="fc" id="L77">        this.value = value;</span>
-<span class="fc" id="L78">    }</span>
+<span class="fc" id="L80">        this.row = row;</span>
+<span class="fc" id="L81">        this.column = column;</span>
+<span class="fc" id="L82">        this.value = value;</span>
+<span class="fc" id="L83">    }</span>
 
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

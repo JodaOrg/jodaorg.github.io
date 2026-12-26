@@ -15,15 +15,13 @@
  */
 package org.joda.collect.grid;
 
-import java.util.Comparator;
-
-import org.joda.collect.grid.Grid.Cell;
-
 import com.google.common.base.Objects;
+import java.util.Comparator;
+import org.joda.collect.grid.Grid.Cell;
 
 /**
  * Abstract implementation of the {@code Grid.Cell} data structure.
- * 
+ *
  * @param &lt;V&gt; the type of the value
  * @author Stephen Colebourne
  */
@@ -31,72 +29,55 @@ abstract class AbstractCell&lt;V&gt; implements Cell&lt;V&gt; {
 
     /**
      * Compare by row then column.
-     * 
+     *
      * @param &lt;R&gt; the type of the value
      * @return the comparator, not null
      */
-    @SuppressWarnings({ &quot;unchecked&quot;, &quot;rawtypes&quot; })
-    static final &lt;R&gt; Comparator&lt;Cell&lt;R&gt;&gt; comparator() {
-<span class="fc" id="L40">        return (Comparator&lt;Cell&lt;R&gt;&gt;) (Comparator) COMPARATOR;</span>
+    @SuppressWarnings({&quot;unchecked&quot;, &quot;rawtypes&quot;})
+    static &lt;R&gt; Comparator&lt;Cell&lt;R&gt;&gt; comparator() {
+<span class="fc" id="L38">        return (Comparator&lt;Cell&lt;R&gt;&gt;) (Comparator) COMPARATOR;</span>
     }
     /**
      * Compare by row then column.
      */
-<span class="fc" id="L45">    private static final Comparator&lt;Cell&lt;?&gt;&gt; COMPARATOR = new Comparator&lt;Cell&lt;?&gt;&gt;() {</span>
-        @Override
-        public int compare(Cell&lt;?&gt; cell1, Cell&lt;?&gt; cell2) {
-<span class="fc" id="L48">            int thisRow = cell1.getRow();</span>
-<span class="fc" id="L49">            int otherRow = cell2.getRow();</span>
-<span class="fc bfc" id="L50" title="All 4 branches covered.">            int cmp = (thisRow &lt; otherRow ? -1 : (thisRow &gt; otherRow ? 1 : 0));</span>
-<span class="fc bfc" id="L51" title="All 2 branches covered.">            if (cmp == 0) {</span>
-<span class="fc" id="L52">                int thisCol = cell1.getColumn();</span>
-<span class="fc" id="L53">                int otherCol = cell2.getColumn();</span>
-<span class="fc bfc" id="L54" title="All 4 branches covered.">                cmp = (thisCol &lt; otherCol ? -1 : (thisCol &gt; otherCol ? 1 : 0));</span>
-            }
-<span class="fc" id="L56">            return cmp;</span>
-        }
-    };
+<span class="fc" id="L43">    private static final Comparator&lt;Cell&lt;?&gt;&gt; COMPARATOR =</span>
+<span class="fc" id="L44">            Comparator.comparingInt((Cell&lt;?&gt; cell) -&gt; cell.getRow()).thenComparingInt(Cell::getColumn);</span>
 
     //-----------------------------------------------------------------------
     /**
      * Restricted constructor.
      */
-<span class="fc" id="L64">    AbstractCell() {</span>
-<span class="fc" id="L65">    }</span>
+<span class="fc" id="L50">    AbstractCell() {</span>
+<span class="fc" id="L51">    }</span>
 
     //-----------------------------------------------------------------------
     @Override
     public boolean equalRowColumn(int row, int column) {
-<span class="fc bfc" id="L70" title="All 4 branches covered.">        return row == getRow() &amp;&amp; column == getColumn();</span>
+<span class="fc bfc" id="L56" title="All 4 branches covered.">        return row == getRow() &amp;&amp; column == getColumn();</span>
     }
 
     @Override
     public boolean equalValue(Object value) {
-<span class="fc" id="L75">        return Objects.equal(value, getValue());</span>
+<span class="fc" id="L61">        return Objects.equal(value, getValue());</span>
     }
 
     //-----------------------------------------------------------------------
     @Override
     public boolean equals(Object obj) {
-<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (obj == this) {</span>
-<span class="fc" id="L82">            return true;</span>
-        }
-<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (obj instanceof Cell) {</span>
-<span class="fc" id="L85">            Cell&lt;?&gt; other = (Cell&lt;?&gt;) obj;</span>
-<span class="fc bfc" id="L86" title="All 4 branches covered.">            return getRow() == other.getRow() &amp;&amp; getColumn() == other.getColumn()</span>
-<span class="fc bfc" id="L87" title="All 2 branches covered.">                    &amp;&amp; Objects.equal(getValue(), other.getValue());</span>
-        }
-<span class="fc" id="L89">        return false;</span>
+<span class="fc bfc" id="L67" title="All 4 branches covered.">        return obj == this ||</span>
+<span class="fc" id="L68">                (obj instanceof Cell&lt;?&gt; other &amp;&amp;</span>
+<span class="fc bfc" id="L69" title="All 4 branches covered.">                        getRow() == other.getRow() &amp;&amp; getColumn() == other.getColumn() &amp;&amp;</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">                        Objects.equal(getValue(), other.getValue()));</span>
     }
 
     @Override
     public int hashCode() {
-<span class="fc" id="L94">        return getRow() ^ Integer.rotateLeft(getColumn(), 16) ^ getValue().hashCode();</span>
+<span class="fc" id="L75">        return getRow() ^ Integer.rotateLeft(getColumn(), 16) ^ getValue().hashCode();</span>
     }
 
     @Override
     public String toString() {
-<span class="fc" id="L99">        return &quot;(&quot; + getRow() + &quot;,&quot; + getColumn() + &quot;)=&quot; + getValue();</span>
+<span class="fc" id="L80">        return &quot;(&quot; + getRow() + &quot;,&quot; + getColumn() + &quot;)=&quot; + getValue();</span>
     }
 
 }

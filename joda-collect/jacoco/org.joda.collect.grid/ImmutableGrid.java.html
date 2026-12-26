@@ -17,7 +17,7 @@ package org.joda.collect.grid;
 
 /**
  * Immutable implementation of the {@code Grid} data structure.
- * 
+ *
  * @param &lt;V&gt; the type of the value
  * @author Stephen Colebourne
  */
@@ -25,42 +25,42 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
 
     /**
      * Obtains an empty immutable grid with zero row-column count.
-     * 
+     *
      * @param &lt;R&gt; the type of the value
      * @return the empty immutable grid, not null
      */
     public static &lt;R&gt; ImmutableGrid&lt;R&gt; of() {
-<span class="fc" id="L33">        return new EmptyGrid&lt;R&gt;();</span>
+<span class="fc" id="L33">        return new EmptyGrid&lt;&gt;();</span>
     }
 
     /**
      * Obtains an empty immutable grid of the specified row-column count.
-     * 
+     *
      * @param &lt;R&gt; the type of the value
      * @param rowCount  the number of rows, zero or greater
      * @param columnCount  the number of columns, zero or greater
      * @return the empty immutable grid, not null
      */
     public static &lt;R&gt; ImmutableGrid&lt;R&gt; of(int rowCount, int columnCount) {
-<span class="fc" id="L45">        return new EmptyGrid&lt;R&gt;(rowCount, columnCount);</span>
+<span class="fc" id="L45">        return new EmptyGrid&lt;&gt;(rowCount, columnCount);</span>
     }
 
     /**
      * Obtains an immutable grid with row-column count 1x1 and a single cell.
      * &lt;p&gt;
      * The single cell is at row zero column zero.
-     * 
+     *
      * @param &lt;R&gt; the type of the value
      * @param value  the value of the single cell, not null
      * @return the empty immutable grid, not null
      */
     public static &lt;R&gt; ImmutableGrid&lt;R&gt; of(R value) {
-<span class="fc" id="L58">        return new SingletonGrid&lt;R&gt;(1, 1, 0, 0, value);</span>
+<span class="fc" id="L58">        return new SingletonGrid&lt;&gt;(1, 1, 0, 0, value);</span>
     }
 
     /**
      * Obtains an immutable grid of the specified row-column count with a single cell.
-     * 
+     *
      * @param &lt;R&gt; the type of the value
      * @param rowCount  the number of rows, zero or greater
      * @param columnCount  the number of columns, zero or greater
@@ -70,13 +70,13 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
      * @return the empty immutable grid, not null
      */
     public static &lt;R&gt; ImmutableGrid&lt;R&gt; of(int rowCount, int columnCount, int row, int column, R value) {
-<span class="fc" id="L73">        return new SingletonGrid&lt;R&gt;(rowCount, columnCount, row, column, value);</span>
+<span class="fc" id="L73">        return new SingletonGrid&lt;&gt;(rowCount, columnCount, row, column, value);</span>
     }
 
     //-----------------------------------------------------------------------
     /**
      * Obtains an immutable grid with one cell.
-     * 
+     *
      * @param &lt;R&gt; the type of the value
      * @param rowCount  the number of rows, zero or greater
      * @param columnCount  the number of columns, zero or greater
@@ -88,12 +88,12 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
 <span class="fc bfc" id="L88" title="All 2 branches covered.">        if (cell == null) {</span>
 <span class="fc" id="L89">            throw new IllegalArgumentException(&quot;Cell must not be null&quot;);</span>
         }
-<span class="fc" id="L91">        return new SingletonGrid&lt;R&gt;(rowCount, columnCount, cell);</span>
+<span class="fc" id="L91">        return new SingletonGrid&lt;&gt;(rowCount, columnCount, cell);</span>
     }
 
     /**
      * Obtains an immutable grid by copying a set of cells.
-     * 
+     *
      * @param &lt;R&gt; the type of the value
      * @param rowCount  the number of rows, zero or greater
      * @param columnCount  the number of columns, zero or greater
@@ -106,16 +106,16 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
 <span class="fc" id="L106">            throw new IllegalArgumentException(&quot;Cells must not be null&quot;);</span>
         }
 <span class="fc bfc" id="L108" title="All 2 branches covered.">        if (!cells.iterator().hasNext()) {</span>
-<span class="fc" id="L109">            return new EmptyGrid&lt;R&gt;(rowCount, columnCount);</span>
+<span class="fc" id="L109">            return new EmptyGrid&lt;&gt;(rowCount, columnCount);</span>
         }
-<span class="fc" id="L111">        return new SparseImmutableGrid&lt;R&gt;(rowCount, columnCount, cells);</span>
+<span class="fc" id="L111">        return new SparseImmutableGrid&lt;&gt;(rowCount, columnCount, cells);</span>
     }
 
     /**
      * Obtains an immutable grid by copying a set of cells, deriving the row and column count.
      * &lt;p&gt;
      * The row and column counts are calculated as the maximum row and column specified.
-     * 
+     *
      * @param &lt;R&gt; the type of the value
      * @param cells  the cells to copy, not null
      * @return the immutable grid, not null
@@ -126,7 +126,7 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
 <span class="fc" id="L126">            throw new IllegalArgumentException(&quot;Cells must not be null&quot;);</span>
         }
 <span class="fc bfc" id="L128" title="All 2 branches covered.">        if (!cells.iterator().hasNext()) {</span>
-<span class="fc" id="L129">            return new EmptyGrid&lt;R&gt;();</span>
+<span class="fc" id="L129">            return new EmptyGrid&lt;&gt;();</span>
         }
 <span class="fc" id="L131">        int rowCount = 0;</span>
 <span class="fc" id="L132">        int columnCount = 0;</span>
@@ -134,7 +134,7 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
 <span class="fc" id="L134">            rowCount = Math.max(rowCount, cell.getRow());</span>
 <span class="fc" id="L135">            columnCount = Math.max(columnCount, cell.getColumn());</span>
 <span class="fc" id="L136">        }</span>
-<span class="fc" id="L137">        return new SparseImmutableGrid&lt;R&gt;(rowCount + 1, columnCount + 1, cells);</span>
+<span class="fc" id="L137">        return new SparseImmutableGrid&lt;&gt;(rowCount + 1, columnCount + 1, cells);</span>
     }
 
     //-----------------------------------------------------------------------
@@ -143,7 +143,7 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
      * &lt;p&gt;
      * If you need to change the row-column count, use {@link #copyOf(int, int, Iterable)}
      * passing in the set of cells from the grid.
-     * 
+     *
      * @param &lt;R&gt; the type of the value
      * @param grid  the grid to copy, not null
      * @return the immutable grid, not null
@@ -157,17 +157,17 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
 <span class="fc" id="L157">            return (ImmutableGrid&lt;R&gt;) grid;</span>
         }
 <span class="fc" id="L159">        validateCounts(grid.rowCount(), grid.columnCount());</span>
-<span class="fc bfc" id="L160" title="All 2 branches covered.">        if (grid.size() == 0) {</span>
-<span class="fc" id="L161">            return new EmptyGrid&lt;R&gt;(grid.rowCount(), grid.columnCount());</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        if (grid.isEmpty()) {</span>
+<span class="fc" id="L161">            return new EmptyGrid&lt;&gt;(grid.rowCount(), grid.columnCount());</span>
         }
 <span class="fc bfc" id="L163" title="All 2 branches covered.">        if (grid.size() == 1) {</span>
 <span class="fc" id="L164">            Cell&lt;R&gt; cell = grid.cells().iterator().next();</span>
-<span class="fc" id="L165">            return new SingletonGrid&lt;R&gt;(grid.rowCount(), grid.columnCount(), cell);</span>
+<span class="fc" id="L165">            return new SingletonGrid&lt;&gt;(grid.rowCount(), grid.columnCount(), cell);</span>
         }
 <span class="fc bfc" id="L167" title="All 2 branches covered.">        if (grid.size() &gt;= (grid.rowCount() * grid.columnCount() / 2)) {</span>
 <span class="fc" id="L168">            return DenseImmutableGrid.create(grid);</span>
         }
-<span class="fc" id="L170">        return new SparseImmutableGrid&lt;R&gt;(grid);</span>
+<span class="fc" id="L170">        return new SparseImmutableGrid&lt;&gt;(grid);</span>
     }
 
     //-----------------------------------------------------------------------

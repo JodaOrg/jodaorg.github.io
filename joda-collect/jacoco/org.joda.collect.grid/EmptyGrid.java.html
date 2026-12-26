@@ -15,20 +15,21 @@
  */
 package org.joda.collect.grid;
 
-import java.io.Serializable;
-
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSortedSet;
+import java.io.Serial;
+import java.io.Serializable;
 
 /**
  * Immutable implementation of the {@code Grid} data structure storing no cells.
- * 
+ *
  * @param &lt;V&gt; the type of the value
  * @author Stephen Colebourne
  */
 final class EmptyGrid&lt;V&gt; extends ImmutableGrid&lt;V&gt; implements Serializable {
 
     /** Serialization version. */
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /**
@@ -43,65 +44,65 @@ final class EmptyGrid&lt;V&gt; extends ImmutableGrid&lt;V&gt; implements Seriali
     /**
      * Restricted constructor.
      */
-<span class="fc" id="L46">    EmptyGrid() {</span>
-<span class="fc" id="L47">        this.rowCount = 0;</span>
-<span class="fc" id="L48">        this.columnCount = 0;</span>
-<span class="fc" id="L49">    }</span>
+<span class="fc" id="L47">    EmptyGrid() {</span>
+<span class="fc" id="L48">        this.rowCount = 0;</span>
+<span class="fc" id="L49">        this.columnCount = 0;</span>
+<span class="fc" id="L50">    }</span>
 
     /**
      * Restricted constructor.
      */
-<span class="fc" id="L54">    EmptyGrid(int rowCount, int columnCount) {</span>
-<span class="fc" id="L55">        validateCounts(rowCount, columnCount);</span>
-<span class="fc" id="L56">        this.rowCount = rowCount;</span>
-<span class="fc" id="L57">        this.columnCount = columnCount;</span>
-<span class="fc" id="L58">    }</span>
+<span class="fc" id="L55">    EmptyGrid(int rowCount, int columnCount) {</span>
+<span class="fc" id="L56">        validateCounts(rowCount, columnCount);</span>
+<span class="fc" id="L57">        this.rowCount = rowCount;</span>
+<span class="fc" id="L58">        this.columnCount = columnCount;</span>
+<span class="fc" id="L59">    }</span>
 
     //-----------------------------------------------------------------------
     @Override
     public int rowCount() {
-<span class="fc" id="L63">        return rowCount;</span>
+<span class="fc" id="L64">        return rowCount;</span>
     }
 
     @Override
     public int columnCount() {
-<span class="fc" id="L68">        return columnCount;</span>
+<span class="fc" id="L69">        return columnCount;</span>
     }
 
     @Override
     public int size() {
-<span class="fc" id="L73">        return 0;</span>
+<span class="fc" id="L74">        return 0;</span>
     }
 
     @Override
     public boolean contains(int row, int column) {
-<span class="fc" id="L78">        return false;</span>
+<span class="fc" id="L79">        return false;</span>
     }
 
     @Override
     public boolean containsValue(Object valueToFind) {
-<span class="fc" id="L83">        return false;</span>
+<span class="fc" id="L84">        return false;</span>
     }
 
     @Override
     public V get(int row, int column) {
-<span class="fc" id="L88">        return null;</span>
+<span class="fc" id="L89">        return null;</span>
     }
 
     @Override
     public Cell&lt;V&gt; cell(int row, int column) {
-<span class="fc" id="L93">        return null;</span>
+<span class="fc" id="L94">        return null;</span>
     }
 
     //-----------------------------------------------------------------------
     @Override
     public ImmutableSortedSet&lt;Cell&lt;V&gt;&gt; cells() {
-<span class="fc" id="L99">        return ImmutableSortedSet.of();</span>
+<span class="fc" id="L100">        return ImmutableSortedSet.of();</span>
     }
 
     @Override
     public ImmutableList&lt;V&gt; values() {
-<span class="fc" id="L104">        return ImmutableList.of();</span>
+<span class="fc" id="L105">        return ImmutableList.of();</span>
     }
 
 }
