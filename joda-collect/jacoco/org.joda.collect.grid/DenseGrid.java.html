@@ -19,15 +19,20 @@ import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableList;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectStreamField;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.AbstractList;
 import java.util.AbstractSet;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Mutable implementation of the {@code Grid} data structure based on an array.
@@ -42,6 +47,14 @@ public final class DenseGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; implements S
     /** Serialization version. */
     @Serial
     private static final long serialVersionUID = 1L;
+    /** Serialized fields, where unshared prevents the stream retaining a reference to the mutable content. */
+    @Serial
+<span class="fc" id="L52">    private static final ObjectStreamField[] serialPersistentFields = {</span>
+            new ObjectStreamField(&quot;rowCount&quot;, int.class),
+            new ObjectStreamField(&quot;columnCount&quot;, int.class),
+            new ObjectStreamField(&quot;size&quot;, int.class),
+            new ObjectStreamField(&quot;values&quot;, Object[].class, true)
+    };
 
     /**
      * The number of rows.
@@ -58,7 +71,7 @@ public final class DenseGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; implements S
     /**
      * The values.
      */
-    private final V[] values;
+    private final @Nullable V[] values;
 
     //-----------------------------------------------------------------------
     /**
@@ -66,11 +79,12 @@ public final class DenseGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; implements S
      *
      * @param &lt;V&gt; the type of the value
      * @param rowCount  the number of rows, zero or greater
-     * @param columnCount  the number of rows, zero or greater
+     * @param columnCount  the number of columns, zero or greater
      * @return the mutable grid, not null
+     * @throws IllegalArgumentException if a count is negative or the grid is too large for dense storage
      */
     public static &lt;V&gt; DenseGrid&lt;V&gt; create(int rowCount, int columnCount) {
-<span class="fc" id="L73">        return new DenseGrid&lt;&gt;(rowCount, columnCount);</span>
+<span class="fc" id="L87">        return new DenseGrid&lt;&gt;(rowCount, columnCount);</span>
     }
 
     /**
@@ -82,15 +96,16 @@ public final class DenseGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; implements S
      */
     @SuppressWarnings(&quot;unchecked&quot;)
     public static &lt;V&gt; DenseGrid&lt;V&gt; create(Grid&lt;? extends V&gt; grid) {
-<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (grid == null) {</span>
-<span class="fc" id="L86">            throw new IllegalArgumentException(&quot;Grid must not be null&quot;);</span>
+        //noinspection ConstantValue - validation
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (grid == null) {</span>
+<span class="fc" id="L101">            throw new IllegalArgumentException(&quot;Grid must not be null&quot;);</span>
         }
-<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (grid instanceof DenseImmutableGrid) {</span>
-<span class="fc" id="L89">            return new DenseGrid&lt;&gt;((DenseImmutableGrid&lt;V&gt;) grid);</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (grid instanceof DenseImmutableGrid) {</span>
+<span class="fc" id="L104">            return new DenseGrid&lt;&gt;((DenseImmutableGrid&lt;V&gt;) grid);</span>
         }
-<span class="fc" id="L91">        DenseGrid&lt;V&gt; created = DenseGrid.create(grid.rowCount(), grid.columnCount());</span>
-<span class="fc" id="L92">        created.putAll(grid);</span>
-<span class="fc" id="L93">        return created;</span>
+<span class="fc" id="L106">        DenseGrid&lt;V&gt; created = DenseGrid.create(grid.rowCount(), grid.columnCount());</span>
+<span class="fc" id="L107">        created.putAll(grid);</span>
+<span class="fc" id="L108">        return created;</span>
     }
 
     /**
@@ -103,30 +118,31 @@ public final class DenseGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; implements S
      * @param array  the array, first by row, then by column
      * @return the mutable grid, not null
      */
-    public static &lt;V&gt; DenseGrid&lt;V&gt; create(V[][] array) {
-<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (array == null) {</span>
-<span class="fc" id="L108">            throw new IllegalArgumentException(&quot;Array must not be null&quot;);</span>
+    public static &lt;V&gt; DenseGrid&lt;V&gt; create(@Nullable V[][] array) {
+        //noinspection ConstantValue - validation
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        if (array == null) {</span>
+<span class="fc" id="L124">            throw new IllegalArgumentException(&quot;Array must not be null&quot;);</span>
         }
-<span class="fc" id="L110">        int rowCount = array.length;</span>
-<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (rowCount == 0) {</span>
-<span class="fc" id="L112">            return new DenseGrid&lt;&gt;(0, 0);</span>
+<span class="fc" id="L126">        int rowCount = array.length;</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        if (rowCount == 0) {</span>
+<span class="fc" id="L128">            return new DenseGrid&lt;&gt;(0, 0);</span>
         }
-<span class="fc" id="L114">        int columnCount = array[0].length;</span>
-<span class="fc bfc" id="L115" title="All 2 branches covered.">        for (int i = 1; i &lt; rowCount; i++) {</span>
-<span class="fc" id="L116">            columnCount = Math.max(columnCount, array[i].length);</span>
+<span class="fc" id="L130">        int columnCount = array[0].length;</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        for (int i = 1; i &lt; rowCount; i++) {</span>
+<span class="fc" id="L132">            columnCount = Math.max(columnCount, array[i].length);</span>
         }
-<span class="fc" id="L118">        DenseGrid&lt;V&gt; created = DenseGrid.create(rowCount, columnCount);</span>
-<span class="fc bfc" id="L119" title="All 2 branches covered.">        for (int row = 0; row &lt; array.length; row++) {</span>
-<span class="fc" id="L120">            V[] rowValues = array[row];</span>
-<span class="fc bfc" id="L121" title="All 2 branches covered.">            for (int column = 0; column &lt; rowValues.length; column++) {</span>
-<span class="fc" id="L122">                V cellValue = rowValues[column];</span>
-<span class="fc bfc" id="L123" title="All 2 branches covered.">                if (cellValue != null) {</span>
-<span class="fc" id="L124">                    created.values[row * columnCount + column] = cellValue;</span>
-<span class="fc" id="L125">                    created.size++;</span>
+<span class="fc" id="L134">        DenseGrid&lt;V&gt; created = DenseGrid.create(rowCount, columnCount);</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">        for (int row = 0; row &lt; array.length; row++) {</span>
+<span class="fc" id="L136">            @Nullable V[] rowValues = array[row];</span>
+<span class="fc bfc" id="L137" title="All 2 branches covered.">            for (int column = 0; column &lt; rowValues.length; column++) {</span>
+<span class="fc" id="L138">                V cellValue = rowValues[column];</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">                if (cellValue != null) {</span>
+<span class="fc" id="L140">                    created.values[row * columnCount + column] = cellValue;</span>
+<span class="fc" id="L141">                    created.size++;</span>
                 }
             }
         }
-<span class="fc" id="L129">        return created;</span>
+<span class="fc" id="L145">        return created;</span>
     }
 
     //-----------------------------------------------------------------------
@@ -134,77 +150,83 @@ public final class DenseGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; implements S
      * Restricted constructor.
      */
     @SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L137">    private DenseGrid(int rowCount, int columnCount) {</span>
-<span class="fc" id="L138">        validateCounts(rowCount, columnCount);</span>
-<span class="fc" id="L139">        this.rowCount = rowCount;</span>
-<span class="fc" id="L140">        this.columnCount = columnCount;</span>
-<span class="fc" id="L141">        this.values = (V[]) new Object[rowCount * columnCount];</span>
-<span class="fc" id="L142">    }</span>
+<span class="fc" id="L153">    private DenseGrid(int rowCount, int columnCount) {</span>
+<span class="fc" id="L154">        int capacity = denseCapacity(rowCount, columnCount);</span>
+<span class="fc" id="L155">        this.rowCount = rowCount;</span>
+<span class="fc" id="L156">        this.columnCount = columnCount;</span>
+<span class="fc" id="L157">        this.values = (@Nullable V[]) new Object[capacity];</span>
+<span class="fc" id="L158">    }</span>
 
     /**
      * Restricted constructor.
      */
-<span class="fc" id="L147">    private DenseGrid(DenseImmutableGrid&lt;V&gt; grid) {</span>
-<span class="fc" id="L148">        this.rowCount = grid.rowCount();</span>
-<span class="fc" id="L149">        this.columnCount = grid.columnCount();</span>
-<span class="fc" id="L150">        this.size = grid.size();</span>
-<span class="fc" id="L151">        this.values = grid.valuesArray();</span>
-<span class="fc" id="L152">    }</span>
+<span class="fc" id="L163">    private DenseGrid(DenseImmutableGrid&lt;V&gt; grid) {</span>
+<span class="fc" id="L164">        this.rowCount = grid.rowCount();</span>
+<span class="fc" id="L165">        this.columnCount = grid.columnCount();</span>
+<span class="fc" id="L166">        this.size = grid.size();</span>
+<span class="fc" id="L167">        this.values = grid.valuesArray();</span>
+<span class="fc" id="L168">    }</span>
+
+    @Serial
+    private void readObject(ObjectInputStream input) throws IOException, ClassNotFoundException {
+<span class="fc" id="L172">        input.defaultReadObject();</span>
+<span class="fc" id="L173">        validateDenseStream(rowCount, columnCount, size, values);</span>
+<span class="fc" id="L174">    }</span>
 
     //-----------------------------------------------------------------------
     @Override
     public int rowCount() {
-<span class="fc" id="L157">        return rowCount;</span>
+<span class="fc" id="L179">        return rowCount;</span>
     }
 
     @Override
     public int columnCount() {
-<span class="fc" id="L162">        return columnCount;</span>
+<span class="fc" id="L184">        return columnCount;</span>
     }
 
     @Override
     public int size() {
-<span class="fc" id="L167">        return size;</span>
+<span class="fc" id="L189">        return size;</span>
     }
 
     @Override
     public boolean contains(int row, int column) {
-<span class="fc bfc" id="L172" title="All 2 branches covered.">        if (exists(row, column)) {</span>
-<span class="fc bfc" id="L173" title="All 2 branches covered.">            return values[row * columnCount + column] != null;</span>
+<span class="fc bfc" id="L194" title="All 2 branches covered.">        if (exists(row, column)) {</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">            return values[row * columnCount + column] != null;</span>
         }
-<span class="fc" id="L175">        return false;</span>
+<span class="fc" id="L197">        return false;</span>
     }
 
     @Override
-    public boolean containsValue(Object valueToFind) {
-<span class="fc bfc" id="L180" title="All 2 branches covered.">        if (valueToFind != null) {</span>
-<span class="fc bfc" id="L181" title="All 2 branches covered.">            for (Object value : values) {</span>
-<span class="fc bfc" id="L182" title="All 2 branches covered.">                if (valueToFind.equals(value)) {</span>
-<span class="fc" id="L183">                    return true;</span>
+    public boolean containsValue(@Nullable Object valueToFind) {
+<span class="fc bfc" id="L202" title="All 2 branches covered.">        if (valueToFind != null) {</span>
+<span class="fc bfc" id="L203" title="All 2 branches covered.">            for (Object value : values) {</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">                if (valueToFind.equals(value)) {</span>
+<span class="fc" id="L205">                    return true;</span>
                 }
             }
         }
-<span class="fc" id="L187">        return false;</span>
+<span class="fc" id="L209">        return false;</span>
     }
 
     @Override
-    public V get(int row, int column) {
-<span class="fc bfc" id="L192" title="All 2 branches covered.">        if (exists(row, column)) {</span>
-<span class="fc" id="L193">            return values[row * columnCount + column];</span>
+    public @Nullable V get(int row, int column) {
+<span class="fc bfc" id="L214" title="All 2 branches covered.">        if (exists(row, column)) {</span>
+<span class="fc" id="L215">            return values[row * columnCount + column];</span>
         }
-<span class="fc" id="L195">        return null;</span>
+<span class="fc" id="L217">        return null;</span>
     }
 
     @Override
-    public Cell&lt;V&gt; cell(int row, int column) {
-<span class="fc" id="L200">        V value = get(row, column);</span>
-<span class="fc bfc" id="L201" title="All 2 branches covered.">        return (value != null ? ImmutableCell.of(row, column, value) : null);</span>
+    public @Nullable Cell&lt;V&gt; cell(int row, int column) {
+<span class="fc" id="L222">        V value = get(row, column);</span>
+<span class="fc bfc" id="L223" title="All 2 branches covered.">        return (value != null ? ImmutableCell.of(row, column, value) : null);</span>
     }
 
     //-----------------------------------------------------------------------
     @Override
     public Set&lt;Cell&lt;V&gt;&gt; cells() {
-<span class="fc" id="L207">        return new Cells&lt;&gt;(this);</span>
+<span class="fc" id="L229">        return new Cells&lt;&gt;(this);</span>
     }
 
     /**
@@ -213,235 +235,254 @@ public final class DenseGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; implements S
     static class Cells&lt;V&gt; extends AbstractSet&lt;Cell&lt;V&gt;&gt; {
         private final DenseGrid&lt;V&gt; grid;
 
-<span class="fc" id="L216">        Cells(DenseGrid&lt;V&gt; grid) {</span>
-<span class="fc" id="L217">            this.grid = grid;</span>
-<span class="fc" id="L218">        }</span>
+<span class="fc" id="L238">        Cells(DenseGrid&lt;V&gt; grid) {</span>
+<span class="fc" id="L239">            this.grid = grid;</span>
+<span class="fc" id="L240">        }</span>
 
         @Override
         public int size() {
-<span class="fc" id="L222">            return grid.size;</span>
+<span class="fc" id="L244">            return grid.size;</span>
         }
 
         @Override
-        public boolean contains(Object obj) {
-<span class="fc" id="L227">            Cell&lt;?&gt; cell = (Cell&lt;?&gt;) obj;</span>
-<span class="fc" id="L228">            return Objects.equal(cell.getValue(), grid.get(cell.getRow(), cell.getColumn()));</span>
+        public boolean contains(@Nullable Object obj) {
+<span class="fc bfc" id="L249" title="All 2 branches covered.">            if (!(obj instanceof Cell&lt;?&gt; cell)) {</span>
+<span class="fc" id="L250">                return false;</span>
+            }
+<span class="fc" id="L252">            Object value = cell.getValue();</span>
+            //noinspection ConstantValue - defensive
+<span class="fc bfc" id="L254" title="All 4 branches covered.">            return value != null &amp;&amp; value.equals(grid.get(cell.getRow(), cell.getColumn()));</span>
         }
 
         @Override
         public Iterator&lt;Cell&lt;V&gt;&gt; iterator() {
-<span class="fc" id="L233">            return new Iterator&lt;&gt;() {</span>
-                private MutableCell&lt;V&gt; cell;
-<span class="fc" id="L235">                private int current = -1;</span>
+<span class="fc" id="L259">            return new Iterator&lt;&gt;() {</span>
+<span class="fc" id="L260">                private int current = -1;</span>
 
                 @Override
                 public boolean hasNext() {
-<span class="fc bfc" id="L239" title="All 2 branches covered.">                    for (int index = current + 1; index &lt; grid.values.length; index++) {</span>
-<span class="fc bfc" id="L240" title="All 2 branches covered.">                        if (grid.values[index] != null) {</span>
-<span class="fc" id="L241">                            return true;</span>
+<span class="fc bfc" id="L264" title="All 2 branches covered.">                    for (int index = current + 1; index &lt; grid.values.length; index++) {</span>
+<span class="fc bfc" id="L265" title="All 2 branches covered.">                        if (grid.values[index] != null) {</span>
+<span class="fc" id="L266">                            return true;</span>
                         }
                     }
-<span class="fc" id="L244">                    return false;</span>
+<span class="fc" id="L269">                    return false;</span>
                 }
                 @Override
                 public Cell&lt;V&gt; next() {
-<span class="fc bfc" id="L248" title="All 2 branches covered.">                    for (int index = current + 1; index &lt; grid.values.length; index++) {</span>
-<span class="fc" id="L249">                        V value = grid.values[index];</span>
-<span class="fc bfc" id="L250" title="All 2 branches covered.">                        if (value != null) {</span>
-<span class="fc" id="L251">                            current = index;</span>
-<span class="fc" id="L252">                            MutableCell&lt;V&gt; result = cell;</span>
-<span class="fc bfc" id="L253" title="All 2 branches covered.">                            if (result == null) {</span>
-<span class="fc" id="L254">                                result = new MutableCell&lt;&gt;(current / grid.columnCount, current % grid.columnCount, value);</span>
-<span class="fc" id="L255">                                cell = result;</span>
-                            } else {
-<span class="fc" id="L257">                                result.set(current / grid.columnCount, current % grid.columnCount, value);</span>
-                            }
-<span class="fc" id="L259">                            return result;</span>
+<span class="fc bfc" id="L273" title="All 2 branches covered.">                    for (int index = current + 1; index &lt; grid.values.length; index++) {</span>
+<span class="fc" id="L274">                        V value = grid.values[index];</span>
+<span class="fc bfc" id="L275" title="All 2 branches covered.">                        if (value != null) {</span>
+<span class="fc" id="L276">                            current = index;</span>
+<span class="fc" id="L277">                            return ImmutableCell.of(index / grid.columnCount, index % grid.columnCount, value);</span>
                         }
                     }
-<span class="fc" id="L262">                    throw new NoSuchElementException(&quot;No more elements&quot;);</span>
+<span class="fc" id="L280">                    throw new NoSuchElementException(&quot;No more elements&quot;);</span>
                 }
                 @Override
                 public void remove() {
-<span class="fc bfc" id="L266" title="All 2 branches covered.">                    if (current &lt; 0) {</span>
-<span class="fc" id="L267">                        throw new IllegalStateException(&quot;Unable to remove, next() not called yet&quot;);</span>
+<span class="fc bfc" id="L284" title="All 2 branches covered.">                    if (current &lt; 0) {</span>
+<span class="fc" id="L285">                        throw new IllegalStateException(&quot;Unable to remove, next() not called yet&quot;);</span>
                     }
-<span class="fc bfc" id="L269" title="All 2 branches covered.">                    if (grid.values[current] == null) {</span>
-<span class="fc" id="L270">                        throw new IllegalStateException(&quot;Unable to remove, element has been removed&quot;);</span>
+<span class="fc bfc" id="L287" title="All 2 branches covered.">                    if (grid.values[current] == null) {</span>
+<span class="fc" id="L288">                        throw new IllegalStateException(&quot;Unable to remove, element has been removed&quot;);</span>
                     }
-<span class="fc" id="L272">                    grid.values[current] = null;</span>
-<span class="fc" id="L273">                    grid.size--;</span>
-<span class="fc" id="L274">                }</span>
+<span class="fc" id="L290">                    grid.values[current] = null;</span>
+<span class="fc" id="L291">                    grid.size--;</span>
+<span class="fc" id="L292">                }</span>
             };
         }
 
         @Override
         public boolean add(Cell&lt;V&gt; cell) {
-<span class="fc bfc" id="L280" title="All 2 branches covered.">            Preconditions.checkArgument(cell != null, &quot;Cell must not be null&quot;);</span>
-<span class="fc" id="L281">            int oldSize = grid.size;</span>
-<span class="fc" id="L282">            grid.put(cell.getRow(), cell.getColumn(), cell.getValue());</span>
-<span class="fc bfc" id="L283" title="All 2 branches covered.">            return grid.size &gt; oldSize;</span>
+            //noinspection ConstantValue - validation
+<span class="fc bfc" id="L299" title="All 2 branches covered.">            Preconditions.checkArgument(cell != null, &quot;Cell must not be null&quot;);</span>
+<span class="fc" id="L300">            V old = grid.get(cell.getRow(), cell.getColumn());</span>
+<span class="fc" id="L301">            grid.put(cell.getRow(), cell.getColumn(), cell.getValue());</span>
+<span class="fc bfc" id="L302" title="All 2 branches covered.">            return !Objects.equal(old, cell.getValue());</span>
         }
 
         @Override
-        public boolean remove(Object obj) {
-<span class="fc" id="L288">            Cell&lt;?&gt; cell = (Cell&lt;?&gt;) obj;</span>
-<span class="fc" id="L289">            return grid.remove(cell.getRow(), cell.getColumn());</span>
+        public boolean remove(@Nullable Object obj) {
+<span class="fc bfc" id="L307" title="All 2 branches covered.">            if (!(obj instanceof Cell&lt;?&gt; cell)) {</span>
+<span class="fc" id="L308">                return false;</span>
+            }
+<span class="fc" id="L310">            Cell&lt;V&gt; existing = grid.cell(cell.getRow(), cell.getColumn());</span>
+<span class="fc bfc" id="L311" title="All 4 branches covered.">            return existing != null &amp;&amp; existing.equals(cell) &amp;&amp;</span>
+<span class="pc bpc" id="L312" title="1 of 2 branches missed.">                    grid.remove(cell.getRow(), cell.getColumn());</span>
+        }
+
+        @Override
+        public boolean removeAll(Collection&lt;?&gt; collection) {
+<span class="fc" id="L317">            boolean changed = false;</span>
+<span class="fc bfc" id="L318" title="All 2 branches covered.">            for (Cell&lt;?&gt; candidate : grid.snapshotCells(collection)) {</span>
+<span class="fc" id="L319">                changed |= remove(candidate);</span>
+<span class="fc" id="L320">            }</span>
+<span class="fc" id="L321">            return changed;</span>
+        }
+
+        @Override
+        public boolean retainAll(Collection&lt;?&gt; collection) {
+<span class="fc" id="L326">            Set&lt;Cell&lt;?&gt;&gt; candidates = grid.snapshotCells(collection);</span>
+<span class="fc bfc" id="L327" title="All 2 branches covered.">            return removeIf(cell -&gt; !candidates.contains(cell));</span>
         }
 
         @Override
         public void clear() {
-<span class="fc" id="L294">            grid.clear();</span>
-<span class="fc" id="L295">        }</span>
+<span class="fc" id="L332">            grid.clear();</span>
+<span class="fc" id="L333">        }</span>
     }
 
     //-----------------------------------------------------------------------
     @Override
     @SuppressWarnings(&quot;unchecked&quot;)
     public ImmutableCollection&lt;V&gt; values() {
-<span class="fc" id="L302">        Object[] array = new Object[size];</span>
-<span class="fc" id="L303">        int index = 0;</span>
-<span class="fc bfc" id="L304" title="All 2 branches covered.">        for (Object object : values) {</span>
-<span class="fc bfc" id="L305" title="All 2 branches covered.">            if (object != null) {</span>
-<span class="fc" id="L306">                array[index++] = object;</span>
+<span class="fc" id="L340">        Object[] array = new Object[size];</span>
+<span class="fc" id="L341">        int index = 0;</span>
+<span class="fc bfc" id="L342" title="All 2 branches covered.">        for (Object object : values) {</span>
+<span class="fc bfc" id="L343" title="All 2 branches covered.">            if (object != null) {</span>
+<span class="fc" id="L344">                array[index++] = object;</span>
             }
         }
-<span class="fc" id="L309">        return ImmutableList.copyOf((V[]) array);</span>
+<span class="fc" id="L347">        return ImmutableList.copyOf((V[]) array);</span>
     }
 
     //-----------------------------------------------------------------------
     @Override
-    public List&lt;V&gt; row(int row) {
-<span class="fc" id="L315">        Preconditions.checkElementIndex(row, rowCount(), &quot;Row index&quot;);</span>
-<span class="fc" id="L316">        int base = row * rowCount;</span>
-<span class="fc" id="L317">        return new Inner&lt;&gt;(this, base, columnCount, 1);</span>
+    public List&lt;@Nullable V&gt; row(int row) {
+<span class="fc" id="L353">        Preconditions.checkElementIndex(row, rowCount(), &quot;Row index&quot;);</span>
+<span class="fc" id="L354">        int base = row * columnCount;</span>
+<span class="fc" id="L355">        return new Inner&lt;&gt;(this, base, columnCount, 1);</span>
     }
 
     @Override
-    public List&lt;List&lt;V&gt;&gt; rows() {
-<span class="fc" id="L322">        return new Outer&lt;&gt;(this, rowCount, columnCount, columnCount, 1);</span>
+    public List&lt;List&lt;@Nullable V&gt;&gt; rows() {
+<span class="fc" id="L360">        return new Outer&lt;&gt;(this, rowCount, columnCount, columnCount, 1);</span>
     }
 
     @Override
-    public List&lt;V&gt; column(int column) {
-<span class="fc" id="L327">        Preconditions.checkElementIndex(column, columnCount(), &quot;Column index&quot;);</span>
-<span class="fc" id="L328">        return new Inner&lt;&gt;(this, column, rowCount, columnCount);</span>
+    public List&lt;@Nullable V&gt; column(int column) {
+<span class="fc" id="L365">        Preconditions.checkElementIndex(column, columnCount(), &quot;Column index&quot;);</span>
+<span class="fc" id="L366">        return new Inner&lt;&gt;(this, column, rowCount, columnCount);</span>
     }
 
     @Override
-    public List&lt;List&lt;V&gt;&gt; columns() {
-<span class="fc" id="L333">        return new Outer&lt;&gt;(this, columnCount, 1, rowCount, columnCount);</span>
+    public List&lt;List&lt;@Nullable V&gt;&gt; columns() {
+<span class="fc" id="L371">        return new Outer&lt;&gt;(this, columnCount, 1, rowCount, columnCount);</span>
     }
 
-    static class Outer&lt;V&gt; extends AbstractList&lt;List&lt;V&gt;&gt; {
+    static class Outer&lt;V&gt; extends AbstractList&lt;List&lt;@Nullable V&gt;&gt; {
         private final DenseGrid&lt;V&gt; grid;
         private final int size;
         private final int gap;
         private final int innerSize;
         private final int innerGap;
 
-<span class="fc" id="L343">        Outer(DenseGrid&lt;V&gt; grid, int size, int gap, int innerSize, int innerGap) {</span>
-<span class="fc" id="L344">            this.grid = grid;</span>
-<span class="fc" id="L345">            this.size = size;</span>
-<span class="fc" id="L346">            this.gap = gap;</span>
-<span class="fc" id="L347">            this.innerSize = innerSize;</span>
-<span class="fc" id="L348">            this.innerGap = innerGap;</span>
-<span class="fc" id="L349">        }</span>
+<span class="fc" id="L381">        Outer(DenseGrid&lt;V&gt; grid, int size, int gap, int innerSize, int innerGap) {</span>
+<span class="fc" id="L382">            this.grid = grid;</span>
+<span class="fc" id="L383">            this.size = size;</span>
+<span class="fc" id="L384">            this.gap = gap;</span>
+<span class="fc" id="L385">            this.innerSize = innerSize;</span>
+<span class="fc" id="L386">            this.innerGap = innerGap;</span>
+<span class="fc" id="L387">        }</span>
 
         @Override
         public int size() {
-<span class="fc" id="L353">            return size;</span>
+<span class="fc" id="L391">            return size;</span>
         }
 
         @Override
-        public List&lt;V&gt; get(int index) {
-<span class="fc" id="L358">            Preconditions.checkElementIndex(index, size);</span>
-<span class="fc" id="L359">            int base = index * gap;</span>
-<span class="fc" id="L360">            return new Inner&lt;&gt;(grid, base, innerSize, innerGap);</span>
+        public List&lt;@Nullable V&gt; get(int index) {
+<span class="fc" id="L396">            Preconditions.checkElementIndex(index, size);</span>
+<span class="fc" id="L397">            int base = index * gap;</span>
+<span class="fc" id="L398">            return new Inner&lt;&gt;(grid, base, innerSize, innerGap);</span>
         }
     }
 
-    static class Inner&lt;V&gt; extends AbstractList&lt;V&gt; {
+    static class Inner&lt;V&gt; extends AbstractList&lt;@Nullable V&gt; {
         private final DenseGrid&lt;V&gt; grid;
         private final int size;
         private final int offset;
         private final int gap;
 
-<span class="fc" id="L370">        Inner(DenseGrid&lt;V&gt; grid, int offset, int size, int gap) {</span>
-<span class="fc" id="L371">            this.grid = grid;</span>
-<span class="fc" id="L372">            this.size = size;</span>
-<span class="fc" id="L373">            this.offset = offset;</span>
-<span class="fc" id="L374">            this.gap = gap;</span>
-<span class="fc" id="L375">        }</span>
+<span class="fc" id="L408">        Inner(DenseGrid&lt;V&gt; grid, int offset, int size, int gap) {</span>
+<span class="fc" id="L409">            this.grid = grid;</span>
+<span class="fc" id="L410">            this.size = size;</span>
+<span class="fc" id="L411">            this.offset = offset;</span>
+<span class="fc" id="L412">            this.gap = gap;</span>
+<span class="fc" id="L413">        }</span>
 
         @Override
         public int size() {
-<span class="fc" id="L379">            return size;</span>
+<span class="fc" id="L417">            return size;</span>
         }
 
         @Override
-        public V get(int index) {
-<span class="fc" id="L384">            Preconditions.checkElementIndex(index, size);</span>
-<span class="fc" id="L385">            int arrayIndex = index * gap + offset;</span>
-<span class="fc" id="L386">            return grid.values[arrayIndex];</span>
+        public @Nullable V get(int index) {
+<span class="fc" id="L422">            Preconditions.checkElementIndex(index, size);</span>
+<span class="fc" id="L423">            int arrayIndex = index * gap + offset;</span>
+<span class="fc" id="L424">            return grid.values[arrayIndex];</span>
         }
 
         @Override
-        public V set(int index, V newValue) {
-<span class="nc" id="L391">            Preconditions.checkElementIndex(index, size);</span>
-<span class="nc" id="L392">            int arrayIndex = index * gap + offset;</span>
-<span class="nc" id="L393">            V old = grid.values[arrayIndex];</span>
-<span class="nc" id="L394">            grid.values[arrayIndex] = newValue;</span>
-<span class="nc bnc" id="L395" title="All 4 branches missed.">            if (old == null &amp;&amp; newValue != null) {</span>
-<span class="nc" id="L396">                grid.size++;</span>
-<span class="nc bnc" id="L397" title="All 4 branches missed.">            } else if (old != null &amp;&amp; newValue == null) {</span>
-<span class="nc" id="L398">                grid.size--;</span>
+        public @Nullable V set(int index, @Nullable V newValue) {
+<span class="fc" id="L429">            Preconditions.checkElementIndex(index, size);</span>
+<span class="fc" id="L430">            int arrayIndex = index * gap + offset;</span>
+<span class="fc" id="L431">            V old = grid.values[arrayIndex];</span>
+<span class="fc" id="L432">            grid.values[arrayIndex] = newValue;</span>
+<span class="pc bpc" id="L433" title="3 of 4 branches missed.">            if (old == null &amp;&amp; newValue != null) {</span>
+<span class="nc" id="L434">                grid.size++;</span>
+<span class="pc bpc" id="L435" title="1 of 4 branches missed.">            } else if (old != null &amp;&amp; newValue == null) {</span>
+<span class="fc" id="L436">                grid.size--;</span>
             }
-<span class="nc" id="L400">            return old;</span>
+<span class="fc" id="L438">            return old;</span>
         }
     }
 
     //-----------------------------------------------------------------------
     @Override
     public void clear() {
-<span class="fc" id="L407">        Arrays.fill(values, null);</span>
-<span class="fc" id="L408">        size = 0;</span>
-<span class="fc" id="L409">    }</span>
+<span class="fc" id="L445">        Arrays.fill(values, null);</span>
+<span class="fc" id="L446">        size = 0;</span>
+<span class="fc" id="L447">    }</span>
 
     @Override
     public void put(int row, int column, V value) {
-<span class="fc bfc" id="L413" title="All 2 branches covered.">        if (!exists(row, column)) {</span>
-<span class="fc" id="L414">            throw new IndexOutOfBoundsException(&quot;Invalid row-column: &quot; + row + &quot;,&quot; + column);</span>
+<span class="fc bfc" id="L451" title="All 2 branches covered.">        if (!exists(row, column)) {</span>
+<span class="fc" id="L452">            throw new IndexOutOfBoundsException(&quot;Invalid row-column: &quot; + row + &quot;,&quot; + column);</span>
         }
-<span class="fc bfc" id="L416" title="All 2 branches covered.">        if (value == null) {</span>
-<span class="fc" id="L417">            throw new IllegalArgumentException(&quot;Value must not be null&quot;);</span>
+        //noinspection ConstantValue - validation
+<span class="fc bfc" id="L455" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L456">            throw new IllegalArgumentException(&quot;Value must not be null&quot;);</span>
         }
-<span class="fc" id="L419">        Object current = values[row * columnCount + column];</span>
-<span class="fc" id="L420">        values[row * columnCount + column] = value;</span>
-<span class="fc bfc" id="L421" title="All 2 branches covered.">        if (current == null) {</span>
-<span class="fc" id="L422">            size++;</span>
+<span class="fc" id="L458">        Object current = values[row * columnCount + column];</span>
+<span class="fc" id="L459">        values[row * columnCount + column] = value;</span>
+<span class="fc bfc" id="L460" title="All 2 branches covered.">        if (current == null) {</span>
+<span class="fc" id="L461">            size++;</span>
         }
-<span class="fc" id="L424">    }</span>
+<span class="fc" id="L463">    }</span>
 
+    /**
+     * {@inheritDoc}
+     * &lt;p&gt;
+     * All source cells are validated before the grid is changed.
+     */
     @Override
     public void putAll(Grid&lt;? extends V&gt; grid) {
-<span class="fc bfc" id="L428" title="All 2 branches covered.">        if (grid == null) {</span>
-<span class="fc" id="L429">            throw new IllegalArgumentException(&quot;Grid must nor be null&quot;);</span>
-        }
-<span class="fc bfc" id="L431" title="All 2 branches covered.">        for (Cell&lt;? extends V&gt; cell : grid.cells()) {</span>
-<span class="fc" id="L432">            put(cell.getRow(), cell.getColumn(), cell.getValue());</span>
-<span class="fc" id="L433">        }</span>
-<span class="fc" id="L434">    }</span>
+<span class="fc bfc" id="L472" title="All 2 branches covered.">        for (Cell&lt;V&gt; cell : copyCells(grid)) {</span>
+<span class="fc" id="L473">            put(cell.getRow(), cell.getColumn(), cell.getValue());</span>
+<span class="fc" id="L474">        }</span>
+<span class="fc" id="L475">    }</span>
 
     @Override
     public boolean remove(int row, int column) {
-<span class="fc" id="L438">        V current = get(row, column);</span>
-<span class="fc bfc" id="L439" title="All 2 branches covered.">        if (current != null) {</span>
-<span class="fc" id="L440">            values[row * columnCount + column] = null;</span>
-<span class="fc" id="L441">            size--;</span>
-<span class="fc" id="L442">            return true;</span>
+<span class="fc" id="L479">        V current = get(row, column);</span>
+<span class="fc bfc" id="L480" title="All 2 branches covered.">        if (current != null) {</span>
+<span class="fc" id="L481">            values[row * columnCount + column] = null;</span>
+<span class="fc" id="L482">            size--;</span>
+<span class="fc" id="L483">            return true;</span>
         }
-<span class="fc" id="L444">        return false;</span>
+<span class="fc" id="L485">        return false;</span>
     }
 
     //-----------------------------------------------------------------------
@@ -450,30 +491,33 @@ public final class DenseGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; implements S
      *
      * @return the array, not null
      */
-    V[] valuesArray() {
-<span class="fc" id="L454">        return values.clone();</span>
+    @Nullable V[] valuesArray() {
+<span class="fc" id="L495">        return values.clone();</span>
     }
 
     //-----------------------------------------------------------------------
     @Override
-    public boolean equals(Object obj) {
-<span class="fc" id="L460">        return obj == this ||</span>
-<span class="pc bpc" id="L461" title="1 of 6 branches missed.">                (obj instanceof DenseGrid&lt;?&gt; other &amp;&amp; Arrays.equals(values, other.values)) ||</span>
-<span class="fc bfc" id="L462" title="All 2 branches covered.">                super.equals(obj);</span>
+    public boolean equals(@Nullable Object obj) {
+<span class="fc" id="L501">        return obj == this ||</span>
+<span class="pc bpc" id="L502" title="1 of 4 branches missed.">                (obj instanceof DenseGrid&lt;?&gt; other &amp;&amp;</span>
+                        rowCount == other.rowCount &amp;&amp;
+                        columnCount == other.columnCount &amp;&amp;
+<span class="fc bfc" id="L505" title="All 6 branches covered.">                        Arrays.equals(values, other.values)) ||</span>
+<span class="fc bfc" id="L506" title="All 2 branches covered.">                super.equals(obj);</span>
     }
 
     @Override
     public int hashCode() {
-<span class="fc" id="L467">        int hash = 0;</span>
-<span class="fc bfc" id="L468" title="All 2 branches covered.">        for (int i = 0; i &lt; values.length; i++) {</span>
-<span class="fc" id="L469">            Object value = values[i];</span>
-<span class="fc bfc" id="L470" title="All 2 branches covered.">            if (value != null) {</span>
-<span class="fc" id="L471">                int row = i / columnCount;</span>
-<span class="fc" id="L472">                int column = i % columnCount;</span>
-<span class="fc" id="L473">                hash += (row ^ Integer.rotateLeft(column, 16) ^ value.hashCode());</span>
+<span class="fc" id="L511">        int hash = 0;</span>
+<span class="fc bfc" id="L512" title="All 2 branches covered.">        for (int i = 0; i &lt; values.length; i++) {</span>
+<span class="fc" id="L513">            Object value = values[i];</span>
+<span class="fc bfc" id="L514" title="All 2 branches covered.">            if (value != null) {</span>
+<span class="fc" id="L515">                int row = i / columnCount;</span>
+<span class="fc" id="L516">                int column = i % columnCount;</span>
+<span class="fc" id="L517">                hash += (row ^ Integer.rotateLeft(column, 16) ^ value.hashCode());</span>
             }
         }
-<span class="fc" id="L476">        return rowCount ^ Integer.rotateLeft(columnCount, 16) ^ hash;</span>
+<span class="fc" id="L520">        return rowCount ^ Integer.rotateLeft(columnCount, 16) ^ hash;</span>
     }
 
 }

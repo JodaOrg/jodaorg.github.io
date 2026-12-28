@@ -15,6 +15,9 @@
  */
 package org.joda.collect.grid;
 
+import java.io.IOException;
+import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
 import java.io.Serial;
 import java.io.Serializable;
 import org.joda.collect.grid.Grid.Cell;
@@ -56,16 +59,17 @@ public final class ImmutableCell&lt;V&gt; extends AbstractCell&lt;V&gt; implemen
      * @throws IndexOutOfBoundsException if either index is less than zero
      */
     public static &lt;R&gt; ImmutableCell&lt;R&gt; of(int row, int column, R value) {
-<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (row &lt; 0) {</span>
-<span class="fc" id="L60">            throw new IndexOutOfBoundsException(&quot;Row must not be negative: &quot; + row + &quot; &lt; 0&quot;);</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (row &lt; 0) {</span>
+<span class="fc" id="L63">            throw new IndexOutOfBoundsException(&quot;Row must not be negative: &quot; + row + &quot; &lt; 0&quot;);</span>
         }
-<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (column &lt; 0) {</span>
-<span class="fc" id="L63">            throw new IndexOutOfBoundsException(&quot;Column must not be negative: &quot; + column + &quot; &lt; 0&quot;);</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (column &lt; 0) {</span>
+<span class="fc" id="L66">            throw new IndexOutOfBoundsException(&quot;Column must not be negative: &quot; + column + &quot; &lt; 0&quot;);</span>
         }
-<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (value == null) {</span>
-<span class="fc" id="L66">            throw new IllegalArgumentException(&quot;Value must not be null&quot;);</span>
+        //noinspection ConstantValue - validation
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L70">            throw new IllegalArgumentException(&quot;Value must not be null&quot;);</span>
         }
-<span class="fc" id="L68">        return new ImmutableCell&lt;&gt;(row, column, value);</span>
+<span class="fc" id="L72">        return new ImmutableCell&lt;&gt;(row, column, value);</span>
     }
 
     /**
@@ -76,52 +80,62 @@ public final class ImmutableCell&lt;V&gt; extends AbstractCell&lt;V&gt; implemen
      * @return the immutable cell, not null
      */
     public static &lt;R&gt; ImmutableCell&lt;R&gt; copyOf(Cell&lt;? extends R&gt; cell) {
-<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (cell == null) {</span>
-<span class="fc" id="L80">            throw new IllegalArgumentException(&quot;Cell must not be null&quot;);</span>
+        //noinspection ConstantValue - validation
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (cell == null) {</span>
+<span class="fc" id="L85">            throw new IllegalArgumentException(&quot;Cell must not be null&quot;);</span>
         }
-<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (cell instanceof ImmutableCell) {</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (cell instanceof ImmutableCell) {</span>
             @SuppressWarnings(&quot;unchecked&quot;)
-<span class="fc" id="L84">            ImmutableCell&lt;R&gt; result = (ImmutableCell&lt;R&gt;) cell;</span>
-<span class="fc" id="L85">            return result;</span>
+<span class="fc" id="L89">            ImmutableCell&lt;R&gt; result = (ImmutableCell&lt;R&gt;) cell;</span>
+<span class="fc" id="L90">            return result;</span>
         }
-<span class="fc" id="L87">        return ImmutableCell.of(cell.getRow(), cell.getColumn(), cell.getValue());</span>
+<span class="fc" id="L92">        return ImmutableCell.of(cell.getRow(), cell.getColumn(), cell.getValue());</span>
     }
 
     //-----------------------------------------------------------------------
     /**
      * Restricted constructor.
      */
-<span class="fc" id="L94">    ImmutableCell(int row, int column, V value) {</span>
-<span class="fc" id="L95">        this.row = row;</span>
-<span class="fc" id="L96">        this.column = column;</span>
-<span class="fc" id="L97">        this.value = value;</span>
-<span class="fc" id="L98">    }</span>
+<span class="fc" id="L99">    ImmutableCell(int row, int column, V value) {</span>
+<span class="fc" id="L100">        this.row = row;</span>
+<span class="fc" id="L101">        this.column = column;</span>
+<span class="fc" id="L102">        this.value = value;</span>
+<span class="fc" id="L103">    }</span>
+
+    @Serial
+    private void readObject(ObjectInputStream input) throws IOException, ClassNotFoundException {
+<span class="fc" id="L107">        input.defaultReadObject();</span>
+        //noinspection ConstantValue - validation
+<span class="fc bfc" id="L109" title="All 6 branches covered.">        if (row &lt; 0 || column &lt; 0 || value == null) {</span>
+<span class="fc" id="L110">            throw new InvalidObjectException(&quot;Invalid cell&quot;);</span>
+        }
+<span class="fc" id="L112">    }</span>
 
     //-----------------------------------------------------------------------
     @Override
     public int getRow() {
-<span class="fc" id="L103">        return row;</span>
+<span class="fc" id="L117">        return row;</span>
     }
 
     @Override
     public int getColumn() {
-<span class="fc" id="L108">        return column;</span>
+<span class="fc" id="L122">        return column;</span>
     }
 
     @Override
     public V getValue() {
-<span class="fc" id="L113">        return value;</span>
+<span class="fc" id="L127">        return value;</span>
     }
 
     /**
      * Validates this cell against the specified counts.
      */
     ImmutableCell&lt;V&gt; validateCounts(int rowCount, int columnCount) {
-<span class="fc bfc" id="L120" title="All 4 branches covered.">        if (row &gt;= rowCount || column &gt;= columnCount) {</span>
-<span class="fc" id="L121">            throw new IndexOutOfBoundsException(</span>
+<span class="fc bfc" id="L134" title="All 4 branches covered.">        if (row &gt;= rowCount || column &gt;= columnCount) {</span>
+<span class="fc" id="L135">            throw new IndexOutOfBoundsException(</span>
                     &quot;Invalid row-column: &quot; + row + &quot;,&quot; + column + &quot; for grid &quot; + rowCount + &quot;x&quot; + columnCount);
         }
-<span class="fc" id="L124">        return this;</span>
+<span class="fc" id="L138">        return this;</span>
     }
 
 }

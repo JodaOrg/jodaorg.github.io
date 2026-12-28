@@ -15,8 +15,14 @@
  */
 package org.joda.collect.grid;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Immutable implementation of the {@code Grid} data structure.
+ * &lt;p&gt;
+ * Immutability applies to the grid structure, not to its values, which are stored by reference.
+ * The values must retain stable equality and hash codes as specified by {@link Grid}.
  *
  * @param &lt;V&gt; the type of the value
  * @author Stephen Colebourne
@@ -30,7 +36,7 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
      * @return the empty immutable grid, not null
      */
     public static &lt;R&gt; ImmutableGrid&lt;R&gt; of() {
-<span class="fc" id="L33">        return new EmptyGrid&lt;&gt;();</span>
+<span class="fc" id="L39">        return new EmptyGrid&lt;&gt;();</span>
     }
 
     /**
@@ -42,7 +48,7 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
      * @return the empty immutable grid, not null
      */
     public static &lt;R&gt; ImmutableGrid&lt;R&gt; of(int rowCount, int columnCount) {
-<span class="fc" id="L45">        return new EmptyGrid&lt;&gt;(rowCount, columnCount);</span>
+<span class="fc" id="L51">        return new EmptyGrid&lt;&gt;(rowCount, columnCount);</span>
     }
 
     /**
@@ -52,10 +58,10 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
      *
      * @param &lt;R&gt; the type of the value
      * @param value  the value of the single cell, not null
-     * @return the empty immutable grid, not null
+     * @return the immutable grid, not null
      */
     public static &lt;R&gt; ImmutableGrid&lt;R&gt; of(R value) {
-<span class="fc" id="L58">        return new SingletonGrid&lt;&gt;(1, 1, 0, 0, value);</span>
+<span class="fc" id="L64">        return new SingletonGrid&lt;&gt;(1, 1, 0, 0, value);</span>
     }
 
     /**
@@ -67,10 +73,10 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
      * @param row  the row of the single cell, zero or greater
      * @param column  the column of the single cell, zero or greater
      * @param value  the value of the single cell, not null
-     * @return the empty immutable grid, not null
+     * @return the immutable grid, not null
      */
     public static &lt;R&gt; ImmutableGrid&lt;R&gt; of(int rowCount, int columnCount, int row, int column, R value) {
-<span class="fc" id="L73">        return new SingletonGrid&lt;&gt;(rowCount, columnCount, row, column, value);</span>
+<span class="fc" id="L79">        return new SingletonGrid&lt;&gt;(rowCount, columnCount, row, column, value);</span>
     }
 
     //-----------------------------------------------------------------------
@@ -85,14 +91,17 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
      * @throws IndexOutOfBoundsException if either index is less than zero
      */
     public static &lt;R&gt; ImmutableGrid&lt;R&gt; copyOf(int rowCount, int columnCount, Cell&lt;R&gt; cell) {
-<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (cell == null) {</span>
-<span class="fc" id="L89">            throw new IllegalArgumentException(&quot;Cell must not be null&quot;);</span>
+        //noinspection ConstantValue - validation
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (cell == null) {</span>
+<span class="fc" id="L96">            throw new IllegalArgumentException(&quot;Cell must not be null&quot;);</span>
         }
-<span class="fc" id="L91">        return new SingletonGrid&lt;&gt;(rowCount, columnCount, cell);</span>
+<span class="fc" id="L98">        return new SingletonGrid&lt;&gt;(rowCount, columnCount, cell);</span>
     }
 
     /**
      * Obtains an immutable grid by copying a set of cells.
+     * &lt;p&gt;
+     * Cells may be supplied in any order, but must have distinct coordinates.
      *
      * @param &lt;R&gt; the type of the value
      * @param rowCount  the number of rows, zero or greater
@@ -100,41 +109,55 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
      * @param cells  the cells to copy, not null
      * @return the immutable grid, not null
      * @throws IndexOutOfBoundsException if either index is less than zero
+     * @throws IllegalArgumentException if two cells have the same coordinates
      */
     public static &lt;R&gt; ImmutableGrid&lt;R&gt; copyOf(int rowCount, int columnCount, Iterable&lt;? extends Cell&lt;R&gt;&gt; cells) {
-<span class="fc bfc" id="L105" title="All 2 branches covered.">        if (cells == null) {</span>
-<span class="fc" id="L106">            throw new IllegalArgumentException(&quot;Cells must not be null&quot;);</span>
+        //noinspection ConstantValue - validation
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        if (cells == null) {</span>
+<span class="fc" id="L117">            throw new IllegalArgumentException(&quot;Cells must not be null&quot;);</span>
         }
-<span class="fc bfc" id="L108" title="All 2 branches covered.">        if (!cells.iterator().hasNext()) {</span>
-<span class="fc" id="L109">            return new EmptyGrid&lt;&gt;(rowCount, columnCount);</span>
-        }
-<span class="fc" id="L111">        return new SparseImmutableGrid&lt;&gt;(rowCount, columnCount, cells);</span>
+<span class="fc" id="L119">        SparseImmutableGrid&lt;R&gt; copy = new SparseImmutableGrid&lt;&gt;(rowCount, columnCount, cells);</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        return copy.isEmpty() ? new EmptyGrid&lt;&gt;(rowCount, columnCount) : copy;</span>
     }
 
     /**
      * Obtains an immutable grid by copying a set of cells, deriving the row and column count.
      * &lt;p&gt;
-     * The row and column counts are calculated as the maximum row and column specified.
+     * The row and column counts are calculated as one more than the maximum row and column specified.
+     * An index of {@link Integer#MAX_VALUE} is rejected because the corresponding count
+     * cannot be represented as an {@code int}.
+     * Cells may be supplied in any order, but must have distinct coordinates.
      *
      * @param &lt;R&gt; the type of the value
      * @param cells  the cells to copy, not null
      * @return the immutable grid, not null
      * @throws IndexOutOfBoundsException if either index is less than zero
+     * @throws IllegalArgumentException if two cells have the same coordinates or either index is {@code Integer.MAX_VALUE}
      */
     public static &lt;R&gt; ImmutableGrid&lt;R&gt; copyOfDeriveCounts(Iterable&lt;? extends Cell&lt;R&gt;&gt; cells) {
-<span class="fc bfc" id="L125" title="All 2 branches covered.">        if (cells == null) {</span>
-<span class="fc" id="L126">            throw new IllegalArgumentException(&quot;Cells must not be null&quot;);</span>
+        //noinspection ConstantValue - validation
+<span class="fc bfc" id="L139" title="All 2 branches covered.">        if (cells == null) {</span>
+<span class="fc" id="L140">            throw new IllegalArgumentException(&quot;Cells must not be null&quot;);</span>
         }
-<span class="fc bfc" id="L128" title="All 2 branches covered.">        if (!cells.iterator().hasNext()) {</span>
-<span class="fc" id="L129">            return new EmptyGrid&lt;&gt;();</span>
+<span class="fc" id="L142">        List&lt;Cell&lt;R&gt;&gt; copies = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L143">        int rowCount = 0;</span>
+<span class="fc" id="L144">        int columnCount = 0;</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        for (Cell&lt;R&gt; cell : cells) {</span>
+<span class="fc" id="L146">            ImmutableCell&lt;R&gt; copy = ImmutableCell.copyOf(cell);</span>
+<span class="fc" id="L147">            copies.add(copy);</span>
+<span class="fc" id="L148">            rowCount = Math.max(rowCount, copy.getRow());</span>
+<span class="fc" id="L149">            columnCount = Math.max(columnCount, copy.getColumn());</span>
+<span class="fc" id="L150">        }</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">        if (copies.isEmpty()) {</span>
+<span class="fc" id="L152">            return new EmptyGrid&lt;&gt;();</span>
         }
-<span class="fc" id="L131">        int rowCount = 0;</span>
-<span class="fc" id="L132">        int columnCount = 0;</span>
-<span class="fc bfc" id="L133" title="All 2 branches covered.">        for (Cell&lt;R&gt; cell : cells) {</span>
-<span class="fc" id="L134">            rowCount = Math.max(rowCount, cell.getRow());</span>
-<span class="fc" id="L135">            columnCount = Math.max(columnCount, cell.getColumn());</span>
-<span class="fc" id="L136">        }</span>
-<span class="fc" id="L137">        return new SparseImmutableGrid&lt;&gt;(rowCount + 1, columnCount + 1, cells);</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">        if (rowCount == Integer.MAX_VALUE) {</span>
+<span class="fc" id="L155">            throw new IllegalArgumentException(&quot;Row count cannot be derived from row index: &quot; + rowCount);</span>
+        }
+<span class="fc bfc" id="L157" title="All 2 branches covered.">        if (columnCount == Integer.MAX_VALUE) {</span>
+<span class="fc" id="L158">            throw new IllegalArgumentException(&quot;Column count cannot be derived from column index: &quot; + columnCount);</span>
+        }
+<span class="fc" id="L160">        return new SparseImmutableGrid&lt;&gt;(rowCount + 1, columnCount + 1, copies);</span>
     }
 
     //-----------------------------------------------------------------------
@@ -148,34 +171,37 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
      * @param grid  the grid to copy, not null
      * @return the immutable grid, not null
      * @throws IndexOutOfBoundsException if either index is less than zero
+     * @throws IllegalArgumentException if two cells have the same coordinates
      */
     public static &lt;R&gt; ImmutableGrid&lt;R&gt; copyOf(Grid&lt;R&gt; grid) {
-<span class="fc bfc" id="L153" title="All 2 branches covered.">        if (grid == null) {</span>
-<span class="fc" id="L154">            throw new IllegalArgumentException(&quot;Grid must not be null&quot;);</span>
+        //noinspection ConstantValue - validation
+<span class="fc bfc" id="L178" title="All 2 branches covered.">        if (grid == null) {</span>
+<span class="fc" id="L179">            throw new IllegalArgumentException(&quot;Grid must not be null&quot;);</span>
         }
-<span class="fc bfc" id="L156" title="All 2 branches covered.">        if (grid instanceof ImmutableGrid) {</span>
-<span class="fc" id="L157">            return (ImmutableGrid&lt;R&gt;) grid;</span>
+<span class="fc bfc" id="L181" title="All 2 branches covered.">        if (grid instanceof ImmutableGrid) {</span>
+<span class="fc" id="L182">            return (ImmutableGrid&lt;R&gt;) grid;</span>
         }
-<span class="fc" id="L159">        validateCounts(grid.rowCount(), grid.columnCount());</span>
-<span class="fc bfc" id="L160" title="All 2 branches covered.">        if (grid.isEmpty()) {</span>
-<span class="fc" id="L161">            return new EmptyGrid&lt;&gt;(grid.rowCount(), grid.columnCount());</span>
+<span class="fc" id="L184">        validateCounts(grid.rowCount(), grid.columnCount());</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">        if (grid.isEmpty()) {</span>
+<span class="fc" id="L186">            return new EmptyGrid&lt;&gt;(grid.rowCount(), grid.columnCount());</span>
         }
-<span class="fc bfc" id="L163" title="All 2 branches covered.">        if (grid.size() == 1) {</span>
-<span class="fc" id="L164">            Cell&lt;R&gt; cell = grid.cells().iterator().next();</span>
-<span class="fc" id="L165">            return new SingletonGrid&lt;&gt;(grid.rowCount(), grid.columnCount(), cell);</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">        if (grid.size() == 1) {</span>
+<span class="fc" id="L189">            Cell&lt;R&gt; cell = grid.cells().iterator().next();</span>
+<span class="fc" id="L190">            return new SingletonGrid&lt;&gt;(grid.rowCount(), grid.columnCount(), cell);</span>
         }
-<span class="fc bfc" id="L167" title="All 2 branches covered.">        if (grid.size() &gt;= (grid.rowCount() * grid.columnCount() / 2)) {</span>
-<span class="fc" id="L168">            return DenseImmutableGrid.create(grid);</span>
+<span class="fc" id="L192">        long capacity = (long) grid.rowCount() * grid.columnCount();</span>
+<span class="fc bfc" id="L193" title="All 4 branches covered.">        if (capacity &lt;= Integer.MAX_VALUE &amp;&amp; grid.size() &gt;= capacity / 2) {</span>
+<span class="fc" id="L194">            return DenseImmutableGrid.create(grid);</span>
         }
-<span class="fc" id="L170">        return new SparseImmutableGrid&lt;&gt;(grid);</span>
+<span class="fc" id="L196">        return new SparseImmutableGrid&lt;&gt;(grid);</span>
     }
 
     //-----------------------------------------------------------------------
     /**
      * Restricted constructor.
      */
-<span class="fc" id="L177">    ImmutableGrid() {</span>
-<span class="fc" id="L178">    }</span>
+<span class="fc" id="L203">    ImmutableGrid() {</span>
+<span class="fc" id="L204">    }</span>
 
     //-----------------------------------------------------------------------
     /**
@@ -185,7 +211,7 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
     @Deprecated
     @Override
     public void clear() {
-<span class="fc" id="L188">        throw new UnsupportedOperationException(&quot;Grid is read-only&quot;);</span>
+<span class="fc" id="L214">        throw new UnsupportedOperationException(&quot;Grid is read-only&quot;);</span>
     }
 
     /**
@@ -195,7 +221,7 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
     @Deprecated
     @Override
     public void put(int row, int column, V value) {
-<span class="fc" id="L198">        throw new UnsupportedOperationException(&quot;Grid is read-only&quot;);</span>
+<span class="fc" id="L224">        throw new UnsupportedOperationException(&quot;Grid is read-only&quot;);</span>
     }
 
     /**
@@ -205,7 +231,7 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
     @Deprecated
     @Override
     public void putAll(Grid&lt;? extends V&gt; grid) {
-<span class="fc" id="L208">        throw new UnsupportedOperationException(&quot;Grid is read-only&quot;);</span>
+<span class="fc" id="L234">        throw new UnsupportedOperationException(&quot;Grid is read-only&quot;);</span>
     }
 
     /**
@@ -215,7 +241,7 @@ public abstract class ImmutableGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; {
     @Deprecated
     @Override
     public boolean remove(int row, int column) {
-<span class="fc" id="L218">        throw new UnsupportedOperationException(&quot;Grid is read-only&quot;);</span>
+<span class="fc" id="L244">        throw new UnsupportedOperationException(&quot;Grid is read-only&quot;);</span>
     }
 
 }

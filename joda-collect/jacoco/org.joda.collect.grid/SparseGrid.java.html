@@ -15,17 +15,28 @@
  */
 package org.joda.collect.grid;
 
-import com.google.common.collect.ForwardingSortedSet;
+import java.io.IOException;
+import java.io.InvalidObjectException;
+import java.io.ObjectInputStream;
+import java.io.ObjectStreamField;
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.AbstractSet;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.Iterator;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.SortedMap;
 import java.util.SortedSet;
-import java.util.TreeSet;
+import java.util.TreeMap;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Mutable implementation of the {@code Grid} data structure based on hashing.
+ * Mutable implementation of the {@code Grid} data structure based on an ordered map.
+ * &lt;p&gt;
+ * This uses memory for each cell that is present, not for each possible combination of row and column.
  *
  * @param &lt;V&gt; the type of the value
  * @author Stephen Colebourne
@@ -35,6 +46,13 @@ public final class SparseGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; implements 
     /** Serialization version. */
     @Serial
     private static final long serialVersionUID = 1L;
+    /** Serialized fields, where unshared prevents the stream retaining a reference to the mutable content. */
+    @Serial
+<span class="fc" id="L51">    private static final ObjectStreamField[] serialPersistentFields = {</span>
+            new ObjectStreamField(&quot;rowCount&quot;, int.class),
+            new ObjectStreamField(&quot;columnCount&quot;, int.class),
+            new ObjectStreamField(&quot;cells&quot;, SortedMap.class, true)
+    };
 
     /**
      * The row count.
@@ -45,9 +63,9 @@ public final class SparseGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; implements 
      */
     private final int columnCount;
     /**
-     * The cells.
+     * The cells, keyed by row then column.
      */
-    private final SortedSet&lt;Cell&lt;V&gt;&gt; cells;
+    private final SortedMap&lt;Long, Cell&lt;V&gt;&gt; cells;
 
     //-----------------------------------------------------------------------
     /**
@@ -59,7 +77,7 @@ public final class SparseGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; implements 
      * @return the mutable grid, not null
      */
     public static &lt;R&gt; SparseGrid&lt;R&gt; create(int rowCount, int columnCount) {
-<span class="fc" id="L62">        return new SparseGrid&lt;&gt;(rowCount, columnCount, new TreeSet&lt;&gt;(AbstractCell.comparator()));</span>
+<span class="fc" id="L80">        return new SparseGrid&lt;&gt;(rowCount, columnCount, new TreeMap&lt;&gt;());</span>
     }
 
     /**
@@ -70,115 +88,313 @@ public final class SparseGrid&lt;V&gt; extends AbstractGrid&lt;V&gt; implements 
      * @return the mutable grid, not null
      */
     public static &lt;R&gt; SparseGrid&lt;R&gt; create(Grid&lt;? extends R&gt; grid) {
-<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (grid == null) {</span>
-<span class="fc" id="L74">            throw new IllegalArgumentException(&quot;Grid must not be null&quot;);</span>
+        //noinspection ConstantValue - validation
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (grid == null) {</span>
+<span class="fc" id="L93">            throw new IllegalArgumentException(&quot;Grid must not be null&quot;);</span>
         }
-<span class="fc" id="L76">        SparseGrid&lt;R&gt; created = SparseGrid.create(grid.rowCount(), grid.columnCount());</span>
-<span class="fc" id="L77">        created.putAll(grid);</span>
-<span class="fc" id="L78">        return created;</span>
+<span class="fc" id="L95">        SparseGrid&lt;R&gt; created = SparseGrid.create(grid.rowCount(), grid.columnCount());</span>
+<span class="fc" id="L96">        created.putAll(grid);</span>
+<span class="fc" id="L97">        return created;</span>
     }
 
     //-----------------------------------------------------------------------
     /**
      * Restricted constructor.
      */
-<span class="fc" id="L85">    SparseGrid(int rowCount, int columnCount, SortedSet&lt;Cell&lt;V&gt;&gt; data) {</span>
-<span class="fc" id="L86">        validateCounts(rowCount, columnCount);</span>
-<span class="fc" id="L87">        this.rowCount = rowCount;</span>
-<span class="fc" id="L88">        this.columnCount = columnCount;</span>
-<span class="fc" id="L89">        this.cells = data;</span>
-<span class="fc" id="L90">    }</span>
+<span class="fc" id="L104">    SparseGrid(int rowCount, int columnCount, SortedMap&lt;Long, Cell&lt;V&gt;&gt; data) {</span>
+<span class="fc" id="L105">        validateCounts(rowCount, columnCount);</span>
+<span class="fc" id="L106">        this.rowCount = rowCount;</span>
+<span class="fc" id="L107">        this.columnCount = columnCount;</span>
+<span class="fc" id="L108">        this.cells = data;</span>
+<span class="fc" id="L109">    }</span>
+
+    @Serial
+    private void readObject(ObjectInputStream input) throws IOException, ClassNotFoundException {
+<span class="fc" id="L113">        input.defaultReadObject();</span>
+<span class="fc" id="L114">        validateStreamCounts(rowCount, columnCount);</span>
+<span class="pc bpc" id="L115" title="2 of 6 branches missed.">        if (cells == null || cells.getClass() != TreeMap.class || cells.comparator() != null) {</span>
+<span class="fc" id="L116">            throw new InvalidObjectException(&quot;Invalid sparse grid cells&quot;);</span>
+        }
+        // reference checks need no cell state, so reject before anything can use the grid
+<span class="fc" id="L119">        int count = 0;</span>
+<span class="fc" id="L120">        Long previous = null;</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        for (Map.Entry&lt;?, ?&gt; entry : ((Map&lt;?, ?&gt;) cells).entrySet()) {</span>
+<span class="pc bpc" id="L122" title="1 of 6 branches missed.">            if (!(entry.getKey() instanceof Long key) || !(entry.getValue() instanceof ImmutableCell&lt;?&gt;) ||</span>
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">                    (previous != null &amp;&amp; key &lt;= previous)) {</span>
+<span class="fc" id="L124">                throw new InvalidObjectException(&quot;Invalid sparse grid cell&quot;);</span>
+            }
+<span class="fc" id="L126">            previous = key;</span>
+<span class="fc" id="L127">            count++;</span>
+<span class="fc" id="L128">        }</span>
+        // TreeMap does not validate the size it reads from the stream
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        if (count != cells.size()) {</span>
+<span class="fc" id="L131">            throw new InvalidObjectException(&quot;Invalid sparse grid size&quot;);</span>
+        }
+        // in a cyclic graph the cell state may not be fully read yet
+<span class="fc" id="L134">        input.registerValidation(this::validateStreamCells, 0);</span>
+<span class="fc" id="L135">    }</span>
+
+    private void validateStreamCells() throws InvalidObjectException {
+<span class="fc bfc" id="L138" title="All 2 branches covered.">        for (Map.Entry&lt;Long, Cell&lt;V&gt;&gt; entry : cells.entrySet()) {</span>
+<span class="fc" id="L139">            Cell&lt;V&gt; cell = entry.getValue();</span>
+<span class="pc bpc" id="L140" title="1 of 4 branches missed.">            if (!exists(cell.getRow(), cell.getColumn()) || cell.getValue() == null ||</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">                    entry.getKey() != key(cell)) {</span>
+<span class="fc" id="L142">                throw new InvalidObjectException(&quot;Invalid sparse grid cell&quot;);</span>
+            }
+<span class="fc" id="L144">        }</span>
+<span class="fc" id="L145">    }</span>
+
+    private static long key(Cell&lt;?&gt; cell) {
+<span class="fc" id="L148">        return key(cell.getRow(), cell.getColumn());</span>
+    }
+
+    // orders by row then column, including negative indices which may be used as range bounds
+    private static long key(int row, int column) {
+<span class="fc" id="L153">        return ((long) row &lt;&lt; 32) | Integer.toUnsignedLong(column ^ Integer.MIN_VALUE);</span>
+    }
 
     //-----------------------------------------------------------------------
     @Override
     public int rowCount() {
-<span class="fc" id="L95">        return rowCount;</span>
+<span class="fc" id="L159">        return rowCount;</span>
     }
 
     @Override
     public int columnCount() {
-<span class="fc" id="L100">        return columnCount;</span>
+<span class="fc" id="L164">        return columnCount;</span>
     }
 
     //-----------------------------------------------------------------------
     @Override
     public int size() {
-<span class="fc" id="L106">        return cells.size();</span>
+<span class="fc" id="L170">        return cells.size();</span>
     }
 
     @Override
-    public Cell&lt;V&gt; cell(int row, int column) {
-<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (exists(row, column)) {</span>
-<span class="fc" id="L112">            SortedSet&lt;Cell&lt;V&gt;&gt; tail = cells.tailSet(finder(row, column));</span>
-<span class="fc bfc" id="L113" title="All 2 branches covered.">            if (!tail.isEmpty()) {</span>
-<span class="fc" id="L114">                Cell&lt;V&gt; cell = tail.first();</span>
-<span class="fc bfc" id="L115" title="All 4 branches covered.">                if (cell.getRow() == row &amp;&amp; cell.getColumn() == column) {</span>
-<span class="fc" id="L116">                    return cell;</span>
-                }
-            }
+    public @Nullable Cell&lt;V&gt; cell(int row, int column) {
+<span class="fc bfc" id="L175" title="All 2 branches covered.">        if (exists(row, column)) {</span>
+<span class="fc" id="L176">            return cells.get(key(row, column));</span>
         }
-<span class="fc" id="L120">        return null;</span>
+<span class="fc" id="L178">        return null;</span>
     }
 
     //-----------------------------------------------------------------------
+    /**
+     * Gets a live, row-then-column ordered view of the cells.
+     * &lt;p&gt;
+     * The ordering compares coordinates only and is inconsistent with cell equality.
+     * Equality with other sorted sets using this ordering may therefore be asymmetric.
+     * Adding a cell at an occupied coordinate replaces the previous cell.
+     *
+     * @return the ordered set of cells
+     */
     @Override
     public SortedSet&lt;Cell&lt;V&gt;&gt; cells() {
-<span class="fc" id="L126">        return new ForwardingSortedSet&lt;&gt;() {</span>
-            @Override
-            protected SortedSet&lt;Cell&lt;V&gt;&gt; delegate() {
-<span class="fc" id="L129">                return cells;</span>
+        // it is unfortunate that this returns SortedSet, as OrderedSet would be a better choice
+<span class="fc" id="L194">        return new Cells(cells);</span>
+    }
+
+    // this ensures that cells().equals(cells()) works correctly by including the value in the comparison
+    // thus SortedSet is implemented for ordering only
+    private final class Cells extends AbstractSet&lt;Cell&lt;V&gt;&gt; implements SortedSet&lt;Cell&lt;V&gt;&gt; {
+        private final SortedMap&lt;Long, Cell&lt;V&gt;&gt; delegate;
+
+<span class="fc" id="L202">        private Cells(SortedMap&lt;Long, Cell&lt;V&gt;&gt; delegate) {</span>
+<span class="fc" id="L203">            this.delegate = delegate;</span>
+<span class="fc" id="L204">        }</span>
+
+        @Override
+        public int size() {
+<span class="fc" id="L208">            return delegate.size();</span>
+        }
+
+        @Override
+        public boolean isEmpty() {
+<span class="fc" id="L213">            return delegate.isEmpty();</span>
+        }
+
+        @Override
+        public Iterator&lt;Cell&lt;V&gt;&gt; iterator() {
+<span class="fc" id="L218">            return delegate.values().iterator();</span>
+        }
+
+        @Override
+        public boolean add(Cell&lt;V&gt; element) {
+<span class="fc" id="L223">            ImmutableCell&lt;V&gt; copy = ImmutableCell.copyOf(element).validateCounts(rowCount, columnCount);</span>
+<span class="fc" id="L224">            Long key = key(copy);</span>
+<span class="fc bfc" id="L225" title="All 2 branches covered.">            if (copy.equals(delegate.get(key))) {</span>
+<span class="fc" id="L226">                return false;</span>
             }
-            @Override
-            public boolean add(Cell&lt;V&gt; element) {
-<span class="fc" id="L133">                return super.add(ImmutableCell.copyOf(element));</span>
+<span class="fc" id="L228">            delegate.put(key, copy);</span>
+<span class="fc" id="L229">            return true;</span>
+        }
+
+        @Override
+        public boolean contains(@Nullable Object obj) {
+<span class="fc bfc" id="L234" title="All 2 branches covered.">            if (!(obj instanceof Cell&lt;?&gt; cell)) {</span>
+<span class="fc" id="L235">                return false;</span>
             }
-            @Override
-            public boolean addAll(Collection&lt;? extends Cell&lt;V&gt;&gt; collection) {
-<span class="fc" id="L137">                return super.standardAddAll(collection);</span>
+<span class="fc" id="L237">            Cell&lt;V&gt; existing = delegate.get(key(cell));</span>
+<span class="fc bfc" id="L238" title="All 4 branches covered.">            return existing != null &amp;&amp; existing.equals(cell);</span>
+        }
+
+        @Override
+        public boolean remove(@Nullable Object obj) {
+<span class="fc bfc" id="L243" title="All 2 branches covered.">            if (!contains(obj)) {</span>
+<span class="fc" id="L244">                return false;</span>
             }
-        };
+<span class="fc" id="L246">            delegate.remove(key((Cell&lt;?&gt;) obj));</span>
+<span class="fc" id="L247">            return true;</span>
+        }
+
+        @Override
+        public void clear() {
+<span class="fc" id="L252">            delegate.clear();</span>
+<span class="fc" id="L253">        }</span>
+
+        @Override
+        public boolean removeAll(Collection&lt;?&gt; collection) {
+<span class="fc" id="L257">            Objects.requireNonNull(collection);</span>
+<span class="fc bfc" id="L258" title="All 4 branches covered.">            if (collection.isEmpty() || isEmpty()) {</span>
+<span class="fc" id="L259">                return false;</span>
+            }
+<span class="fc" id="L261">            Set&lt;Cell&lt;?&gt;&gt; candidates = snapshotCells(collection);</span>
+<span class="pc bpc" id="L262" title="1 of 2 branches missed.">            if (candidates.isEmpty()) {</span>
+<span class="nc" id="L263">                return false;</span>
+            }
+<span class="fc" id="L265">            boolean changed = false;</span>
+<span class="fc" id="L266">            int remaining = candidates.size();</span>
+            // probe to find which collection is the smallest
+<span class="fc" id="L268">            Iterator&lt;Cell&lt;V&gt;&gt; probe = iterator();</span>
+<span class="fc bfc" id="L269" title="All 4 branches covered.">            while (remaining &gt; 0 &amp;&amp; probe.hasNext()) {</span>
+<span class="fc" id="L270">                probe.next();</span>
+<span class="fc" id="L271">                remaining--;</span>
+            }
+<span class="fc bfc" id="L273" title="All 4 branches covered.">            if (remaining == 0 &amp;&amp; probe.hasNext()) {</span>
+<span class="fc bfc" id="L274" title="All 2 branches covered.">                for (Cell&lt;?&gt; candidate : candidates) {</span>
+<span class="fc" id="L275">                    changed |= remove(candidate);</span>
+<span class="fc" id="L276">                }</span>
+<span class="fc" id="L277">                return changed;</span>
+            }
+<span class="fc" id="L279">            Iterator&lt;Cell&lt;V&gt;&gt; it = iterator();</span>
+<span class="fc bfc" id="L280" title="All 2 branches covered.">            while (it.hasNext()) {</span>
+<span class="fc bfc" id="L281" title="All 2 branches covered.">                if (candidates.contains(it.next())) {</span>
+<span class="fc" id="L282">                    it.remove();</span>
+<span class="fc" id="L283">                    changed = true;</span>
+                }
+            }
+<span class="fc" id="L286">            return changed;</span>
+        }
+
+        @Override
+        public boolean retainAll(Collection&lt;?&gt; collection) {
+<span class="fc" id="L291">            Objects.requireNonNull(collection);</span>
+<span class="pc bpc" id="L292" title="1 of 2 branches missed.">            if (isEmpty()) {</span>
+<span class="nc" id="L293">                return false;</span>
+            }
+<span class="fc" id="L295">            Set&lt;Cell&lt;?&gt;&gt; candidates = snapshotCells(collection);</span>
+<span class="fc" id="L296">            boolean changed = false;</span>
+<span class="fc" id="L297">            Iterator&lt;Cell&lt;V&gt;&gt; it = iterator();</span>
+<span class="fc bfc" id="L298" title="All 2 branches covered.">            while (it.hasNext()) {</span>
+<span class="fc bfc" id="L299" title="All 2 branches covered.">                if (!candidates.contains(it.next())) {</span>
+<span class="fc" id="L300">                    it.remove();</span>
+<span class="fc" id="L301">                    changed = true;</span>
+                }
+            }
+<span class="fc" id="L304">            return changed;</span>
+        }
+
+        //-----------------------------------------------------------------------
+        @Override
+        public Comparator&lt;? super Cell&lt;V&gt;&gt; comparator() {
+<span class="nc" id="L310">            return AbstractCell.comparator();</span>
+        }
+
+        @Override
+        public Cell&lt;V&gt; first() {
+<span class="fc" id="L315">            return delegate.get(delegate.firstKey());</span>
+        }
+
+        @Override
+        public Cell&lt;V&gt; last() {
+<span class="fc" id="L320">            return delegate.get(delegate.lastKey());</span>
+        }
+
+        @Override
+        public SortedSet&lt;Cell&lt;V&gt;&gt; headSet(Cell&lt;V&gt; toElement) {
+<span class="fc" id="L325">            return new Cells(delegate.headMap(key(toElement)));</span>
+        }
+
+        @Override
+        public SortedSet&lt;Cell&lt;V&gt;&gt; tailSet(Cell&lt;V&gt; fromElement) {
+<span class="fc" id="L330">            return new Cells(delegate.tailMap(key(fromElement)));</span>
+        }
+
+        @Override
+        public SortedSet&lt;Cell&lt;V&gt;&gt; subSet(Cell&lt;V&gt; fromElement, Cell&lt;V&gt; toElement) {
+<span class="fc" id="L335">            return new Cells(delegate.subMap(key(fromElement), key(toElement)));</span>
+        }
     }
 
     //-----------------------------------------------------------------------
     @Override
     public void clear() {
-<span class="fc" id="L145">        cells.clear();</span>
-<span class="fc" id="L146">    }</span>
+<span class="fc" id="L342">        cells.clear();</span>
+<span class="fc" id="L343">    }</span>
 
     @Override
     public void put(int row, int column, V value) {
-<span class="fc bfc" id="L150" title="All 2 branches covered.">        if (!exists(row, column)) {</span>
-<span class="fc" id="L151">            throw new IndexOutOfBoundsException(&quot;Invalid row-column: &quot; + row + &quot;,&quot; + column);</span>
+<span class="fc bfc" id="L347" title="All 2 branches covered.">        if (!exists(row, column)) {</span>
+<span class="fc" id="L348">            throw new IndexOutOfBoundsException(&quot;Invalid row-column: &quot; + row + &quot;,&quot; + column);</span>
         }
-<span class="fc" id="L153">        Cell&lt;V&gt; cell = ImmutableCell.of(row, column, value);</span>
-<span class="fc" id="L154">        cells.remove(cell);</span>
-<span class="fc" id="L155">        cells.add(cell);</span>
-<span class="fc" id="L156">    }</span>
+<span class="fc" id="L350">        cells.put(key(row, column), ImmutableCell.of(row, column, value));</span>
+<span class="fc" id="L351">    }</span>
 
+    /**
+     * {@inheritDoc}
+     * &lt;p&gt;
+     * All source cells are validated before the grid is changed.
+     */
     @Override
     public void putAll(Grid&lt;? extends V&gt; grid) {
-<span class="fc bfc" id="L160" title="All 2 branches covered.">        if (grid == null) {</span>
-<span class="fc" id="L161">            throw new IllegalArgumentException(&quot;Grid must nor be null&quot;);</span>
-        }
-<span class="fc bfc" id="L163" title="All 2 branches covered.">        for (Cell&lt;? extends V&gt; cell : grid.cells()) {</span>
-<span class="fc" id="L164">            cells.add(ImmutableCell.copyOf(cell));</span>
-<span class="fc" id="L165">        }</span>
-<span class="fc" id="L166">    }</span>
+<span class="fc bfc" id="L360" title="All 2 branches covered.">        for (Cell&lt;V&gt; cell : copyCells(grid)) {</span>
+<span class="fc" id="L361">            put(cell.getRow(), cell.getColumn(), cell.getValue());</span>
+<span class="fc" id="L362">        }</span>
+<span class="fc" id="L363">    }</span>
 
     @Override
     public boolean remove(int row, int column) {
-<span class="fc bfc" id="L170" title="All 2 branches covered.">        if (exists(row, column)) {</span>
-<span class="fc" id="L171">            Set&lt;Cell&lt;V&gt;&gt; tail = cells.tailSet(finder(row, column));</span>
-<span class="fc bfc" id="L172" title="All 2 branches covered.">            if (!tail.isEmpty()) {</span>
-<span class="fc" id="L173">                Iterator&lt;Cell&lt;V&gt;&gt; it = tail.iterator();</span>
-<span class="fc" id="L174">                Cell&lt;V&gt; cell = it.next();</span>
-<span class="fc bfc" id="L175" title="All 4 branches covered.">                if (cell.getRow() == row &amp;&amp; cell.getColumn() == column) {</span>
-<span class="fc" id="L176">                    it.remove();</span>
-<span class="fc" id="L177">                    return true;</span>
+<span class="fc bfc" id="L367" title="All 2 branches covered.">        if (exists(row, column)) {</span>
+<span class="fc bfc" id="L368" title="All 2 branches covered.">            return cells.remove(key(row, column)) != null;</span>
+        }
+<span class="fc" id="L370">        return false;</span>
+    }
+
+    //-----------------------------------------------------------------------
+    @Override
+    public boolean equals(@Nullable Object obj) {
+<span class="fc bfc" id="L376" title="All 2 branches covered.">        if (obj == this) {</span>
+<span class="fc" id="L377">            return true;</span>
+        }
+<span class="fc bfc" id="L379" title="All 2 branches covered.">        if (obj instanceof SparseGrid&lt;?&gt; other) {</span>
+<span class="pc bpc" id="L380" title="1 of 6 branches missed.">            if (rowCount != other.rowCount || columnCount != other.columnCount || size() != other.size()) {</span>
+<span class="fc" id="L381">                return false;</span>
+            }
+<span class="fc" id="L383">            Iterator&lt;Cell&lt;V&gt;&gt; first = cells.values().iterator();</span>
+<span class="fc" id="L384">            Iterator&lt;? extends Cell&lt;?&gt;&gt; second = other.cells.values().iterator();</span>
+<span class="fc bfc" id="L385" title="All 2 branches covered.">            while (first.hasNext()) {</span>
+<span class="fc bfc" id="L386" title="All 2 branches covered.">                if (!first.next().equals(second.next())) {</span>
+<span class="fc" id="L387">                    return false;</span>
                 }
             }
+<span class="fc" id="L390">            return true;</span>
         }
-<span class="fc" id="L181">        return false;</span>
+<span class="fc" id="L392">        return super.equals(obj);</span>
+    }
+
+    @Override
+    public int hashCode() {
+<span class="fc" id="L397">        return super.hashCode();</span>
     }
 
 }
